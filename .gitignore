@@ -1,0 +1,76 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+eggs/
+*.egg
+
+# Virtual Environment
+.venv/
+venv/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment variables
+.env
+.env.local
+.env.production
+
+# ML Models (large files — use Git LFS or download separately)
+models/distilbert_classifier/*.bin
+models/distilbert_classifier/*.safetensors
+models/spacy_ner/model-best/
+models/paddleocr/*.onnx
+*.pt
+*.pth
+*.onnx
+*.pkl
+
+# Data (don't commit real customer documents)
+data/training/*.pdf
+data/training/*.jpg
+data/training/*.png
+data/evaluation/*.pdf
+data/uploads/
+uploads/
+
+# Database
+*.db
+*.sqlite3
+
+# Docker
+docker-compose.override.yml
+
+# Logs
+logs/
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Node (React frontend)
+frontend/node_modules/
+frontend/build/
+frontend/dist/
+frontend/.env
+
+# Evaluation results (keep templates, not raw results)
+evaluation/results/*.json
+evaluation/results/*.csv
+
+# Temporary
+tmp/
+temp/
+scratch/

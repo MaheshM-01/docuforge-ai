@@ -1,0 +1,1 @@
+"""DocuForge AI — Core module."""
