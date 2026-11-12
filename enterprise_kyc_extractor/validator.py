@@ -1,9 +1,18 @@
 """
-DocuForge Enterprise Telecom KYC - Compliance & Cross-Reconciliation Subsystem
-Executes Verhoeff checksum on Aadhaar, TRAI SIM ICCID validation, and cross-section audits.
+DocuForge Enterprise Telecom KYC - Compliance, Cross-Reconciliation & HITL Subsystem
+Validates Verhoeff checksums, cross-checks fields, routes low-confidence items to Manual Review.
 """
 
-from typing import Tuple, List, Dict, Any
+from typing import Tuple, List, Dict, Any, Optional
+
+from enterprise_kyc_extractor.models import (
+    FieldExtraction,
+    FieldStatus,
+    ManualReviewItem,
+    ManualReviewQueue,
+    DecisionStatus,
+    AuditVerification,
+)
 
 
 class TelecomKYCValidator:
@@ -48,11 +57,6 @@ class TelecomKYCValidator:
 
     @classmethod
     def validate_sim_iccid(cls, iccid: str) -> Tuple[bool, str]:
-        """
-        Validates 19 or 20 digit Telecom SIM ICCID.
-        - Must start with 89 (Telecom/ITU-T)
-        - Must contain 91 (India country code) -> 8991 prefix
-        """
         clean = "".join(filter(str.isdigit, iccid))
         if len(clean) not in (19, 20):
             return False, f"Invalid length {len(clean)} (must be 19 or 20 digits)"
@@ -64,7 +68,6 @@ class TelecomKYCValidator:
 
     @classmethod
     def validate_mobile_number(cls, mobile: str) -> Tuple[bool, str]:
-        """Validates 10-digit Indian Mobile number (starts with 6, 7, 8, 9)."""
         clean = "".join(filter(str.isdigit, mobile))
         if len(clean) != 10:
             return False, f"Invalid mobile length {len(clean)} (must be 10 digits)"
@@ -76,16 +79,14 @@ class TelecomKYCValidator:
 
     @classmethod
     def validate_pin_code_state(cls, pin: str, state: str) -> Tuple[bool, str]:
-        """Verifies if 6-digit postal PIN matches declared state."""
         clean = "".join(filter(str.isdigit, pin))
         if len(clean) != 6:
             return False, f"PIN code must be 6 digits, got {len(clean)}"
 
-        # Postal circles in India: 50-53 = Andhra Pradesh & Telangana
         prefix = int(clean[:2])
         if "andhra" in state.lower() or "telangana" in state.lower():
             if prefix in range(50, 54):
-                return True, "PIN code matches state"
+                return True, "PIN code matches Andhra Pradesh telecom circle"
             else:
                 return False, f"PIN prefix {prefix} does not match Andhra Pradesh (expected 50-53)"
 
@@ -145,18 +146,6 @@ class TelecomKYCValidator:
         if not has_retailer_stamp:
             audit_flags.append("Missing Retailer Stamp Authorization")
 
-        # Determine overall KYC decision
-        critical_passed = cross_match and iccid_valid and mob_valid and has_photo and has_signature and has_retailer_stamp
-        if critical_passed and checksum_valid:
-            status = "APPROVED"
-            confidence = 0.98
-        elif critical_passed and not checksum_valid:
-            status = "FLAGGED_REVIEW"
-            confidence = 0.85
-        else:
-            status = "REJECTED"
-            confidence = 0.60
-
         return {
             "aadhaar_cross_match": cross_match,
             "aadhaar_checksum_valid": checksum_valid,
@@ -166,7 +155,153 @@ class TelecomKYCValidator:
             "customer_photo_detected": has_photo,
             "customer_signature_detected": has_signature,
             "retailer_stamp_detected": has_retailer_stamp,
-            "overall_kyc_status": status,
-            "confidence_score": confidence,
             "audit_flags": audit_flags
         }
+
+    @classmethod
+    def build_field_extractions(
+        cls,
+        raw_fields: Dict[str, Dict[str, Any]],
+        threshold: float
+    ) -> Dict[str, FieldExtraction]:
+        """Wraps all raw extracted fields into typed FieldExtractions and flags low-confidence items."""
+        processed: Dict[str, FieldExtraction] = {}
+
+        for name, data in raw_fields.items():
+            val = data.get("value")
+            conf = float(data.get("confidence", 1.0))
+            bbox = data.get("bbox")
+            nlp_type = data.get("nlp_entity_type")
+            custom_error = data.get("custom_error")
+
+            if custom_error:
+                status = FieldStatus.FLAGGED_MANUAL_REVIEW
+                reason = custom_error
+            elif conf < threshold:
+                status = FieldStatus.FLAGGED_MANUAL_REVIEW
+                reason = f"Extraction confidence {conf:.2f} is below acceptance threshold {threshold:.2f}"
+            else:
+                status = FieldStatus.VERIFIED
+                reason = None
+
+            processed[name] = FieldExtraction(
+                field_name=name,
+                value=val,
+                confidence=round(conf, 4),
+                threshold=threshold,
+                status=status,
+                nlp_entity_type=nlp_type,
+                bounding_box=bbox,
+                review_reason=reason
+            )
+
+        return processed
+
+    @classmethod
+    def evaluate_decision_and_queue(
+        cls,
+        fields: Dict[str, FieldExtraction],
+        evidence_crops: Dict[str, str],
+        audit: AuditVerification,
+        threshold: float
+    ) -> Tuple[DecisionStatus, float, ManualReviewQueue]:
+        """
+        Human-In-The-Loop (HITL) Evaluator:
+        If overall confidence is below threshold, or any critical compliance field fails validation,
+        maps the form to MAP_TO_MANUAL_REVIEW and builds the visual canvas queue.
+        """
+        all_confidences = [f.confidence for f in fields.values()]
+        overall_conf = round(sum(all_confidences) / max(1, len(all_confidences)), 4)
+
+        flagged_items: List[ManualReviewItem] = []
+        critical_fields = {"aadhaar_number", "sim_iccid", "allocated_mobile_number", "customer_name", "poi_doc_number"}
+
+        for name, f in fields.items():
+            if f.status == FieldStatus.FLAGGED_MANUAL_REVIEW:
+                crop_path = evidence_crops.get(name) or evidence_crops.get(name.replace("allocated_", ""))
+                suggested = None
+                if "pin_code" in name and not audit.pin_code_valid:
+                    suggested = "530001 (Visakhapatnam AP Central)"
+                elif "aadhaar" in name and not audit.aadhaar_cross_match:
+                    suggested = "Recheck Aadhaar in POI section"
+
+                flagged_items.append(
+                    ManualReviewItem(
+                        field_name=name,
+                        extracted_value=f.value,
+                        confidence=f.confidence,
+                        threshold=threshold,
+                        status=f.status,
+                        bounding_box=f.bounding_box,
+                        crop_image_path=crop_path,
+                        reason=f.review_reason or f"Confidence {f.confidence:.2f} < {threshold:.2f}",
+                        suggested_correction=suggested
+                    )
+                )
+
+        # Check physical evidence flags
+        if not audit.customer_photo_detected:
+            flagged_items.append(
+                ManualReviewItem(
+                    field_name="customer_photo",
+                    extracted_value=None,
+                    confidence=0.0,
+                    threshold=threshold,
+                    status=FieldStatus.FLAGGED_MANUAL_REVIEW,
+                    crop_image_path=evidence_crops.get("customer_photo"),
+                    reason="Missing Customer Passport Photo in top-right box"
+                )
+            )
+
+        if not audit.customer_signature_detected:
+            flagged_items.append(
+                ManualReviewItem(
+                    field_name="customer_signature",
+                    extracted_value=None,
+                    confidence=0.0,
+                    threshold=threshold,
+                    status=FieldStatus.FLAGGED_MANUAL_REVIEW,
+                    crop_image_path=evidence_crops.get("customer_signature"),
+                    reason="Customer declaration signature not detected or faint ink"
+                )
+            )
+
+        if not audit.retailer_stamp_detected:
+            flagged_items.append(
+                ManualReviewItem(
+                    field_name="retailer_stamp",
+                    extracted_value=None,
+                    confidence=0.0,
+                    threshold=threshold,
+                    status=FieldStatus.FLAGGED_MANUAL_REVIEW,
+                    crop_image_path=evidence_crops.get("retailer_stamp"),
+                    reason="Official retailer authorization rubber stamp missing"
+                )
+            )
+
+        # Decide Decision Status
+        has_critical_failure = any(item.field_name in critical_fields for item in flagged_items)
+        has_fraud_risk = not audit.aadhaar_cross_match or not audit.sim_iccid_valid
+
+        if has_fraud_risk:
+            decision = DecisionStatus.MAP_TO_MANUAL_REVIEW
+            escalation = "CRITICAL_FRAUD_RISK"
+            instructions = "URGENT FRAUD AUDIT: Aadhaar cross-section mismatch or invalid Telecom SIM ICCID detected."
+        elif len(flagged_items) > 0 or overall_conf < threshold:
+            decision = DecisionStatus.MAP_TO_MANUAL_REVIEW
+            escalation = "HIGH" if has_critical_failure else "MEDIUM"
+            instructions = f"Operator attention required: {len(flagged_items)} field(s) flagged below {threshold:.0%} confidence or failed validation."
+        else:
+            decision = DecisionStatus.AUTO_APPROVED
+            escalation = "NONE"
+            instructions = "All fields passed automated telecom regulatory audit and confidence thresholds."
+
+        queue = ManualReviewQueue(
+            requires_human_review=(decision == DecisionStatus.MAP_TO_MANUAL_REVIEW),
+            escalation_level=escalation,
+            total_flagged_fields=len(flagged_items),
+            items_to_review=flagged_items,
+            reviewer_instructions=instructions
+        )
+
+        return decision, overall_conf, queue

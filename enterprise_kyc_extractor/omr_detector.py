@@ -63,3 +63,4 @@ class OMRCheckboxDetector:
         confidence = min(1.0, max(0.5, density / 0.35)) if is_checked else max(0.5, 1.0 - (density / checked_threshold))
 
         return is_checked, round(confidence, 4)
+

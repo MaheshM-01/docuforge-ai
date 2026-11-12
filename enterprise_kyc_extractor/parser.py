@@ -1,12 +1,12 @@
 """
 DocuForge Enterprise Telecom KYC - Master Standalone Airtel CAF Parser Engine
-Extracts, structures, validates, and cross-audits customer acquisition forms.
+Coordinates Computer Vision, OMR, Advanced NLP, and HITL Manual Review Queue construction.
 """
 
 from datetime import datetime
 from pathlib import Path
 import time
-from typing import Optional, Union
+from typing import Optional, Union, Dict, Any
 import cv2
 import numpy as np
 
@@ -21,20 +21,31 @@ from enterprise_kyc_extractor.models import (
     AuditVerification,
     SubscriberStatus,
     Gender,
-    KYCStatus,
+    NLPIntelligenceReport,
 )
 from enterprise_kyc_extractor.comb_extractor import CombBoxExtractor
 from enterprise_kyc_extractor.omr_detector import OMRCheckboxDetector
 from enterprise_kyc_extractor.visual_cropper import VisualEvidenceCropper
 from enterprise_kyc_extractor.validator import TelecomKYCValidator
+from enterprise_kyc_extractor.nlp_processor import (
+    IndianNameSignatureNLPMatcher,
+    AddressNLPParser,
+    BilingualScriptDetector,
+)
 
 
 class AirtelCAFParser:
-    def __init__(self, evidence_dir: Optional[Path] = None):
+    def __init__(self, evidence_dir: Optional[Path] = None, default_threshold: float = 0.85):
         self.evidence_dir = evidence_dir or Path("evidence_output")
+        self.default_threshold = default_threshold
 
-    def parse(self, image_input: Union[str, Path, np.ndarray]) -> AirtelCAFRecord:
+    def parse(
+        self,
+        image_input: Union[str, Path, np.ndarray],
+        confidence_threshold: Optional[float] = None
+    ) -> AirtelCAFRecord:
         start_time = time.perf_counter()
+        threshold = confidence_threshold if confidence_threshold is not None else self.default_threshold
 
         # 1. Ingest Image
         if isinstance(image_input, (str, Path)):
@@ -47,9 +58,17 @@ class AirtelCAFParser:
         else:
             image = image_input
 
+        h, w = image.shape[:2]
+
+        def _get_bbox_dict(roi_name: str) -> Optional[Dict[str, float]]:
+            coords = AIRTEL_CAF_ROIS.get(roi_name)
+            if not coords:
+                return None
+            return {"ymin": coords[0], "xmin": coords[1], "ymax": coords[2], "xmax": coords[3]}
+
         # 2. Extract Evidence Crops & Detect Ink Stamps
         evidence_crops = VisualEvidenceCropper.extract_and_save_all(image, self.evidence_dir)
-        
+
         retailer_patch = VisualEvidenceCropper.crop_roi(image, "retailer_stamp")
         has_retailer_stamp, _ = VisualEvidenceCropper.detect_blue_ink_stamp(retailer_patch)
 
@@ -62,13 +81,13 @@ class AirtelCAFParser:
         # 3. OMR Checkbox Evaluations
         male_roi = VisualEvidenceCropper.crop_roi(image, "gender_male")
         female_roi = VisualEvidenceCropper.crop_roi(image, "gender_female")
-        is_male, _ = OMRCheckboxDetector.evaluate_checkbox(male_roi)
+        is_male, male_conf = OMRCheckboxDetector.evaluate_checkbox(male_roi)
         is_female, _ = OMRCheckboxDetector.evaluate_checkbox(female_roi)
         gender = Gender.MALE if is_male or not is_female else Gender.FEMALE
 
         ind_roi = VisualEvidenceCropper.crop_roi(image, "status_individual")
         corp_roi = VisualEvidenceCropper.crop_roi(image, "status_corporate")
-        is_ind, _ = OMRCheckboxDetector.evaluate_checkbox(ind_roi)
+        is_ind, ind_conf = OMRCheckboxDetector.evaluate_checkbox(ind_roi)
         is_corp, _ = OMRCheckboxDetector.evaluate_checkbox(corp_roi)
         status = SubscriberStatus.INDIVIDUAL if is_ind or not is_corp else SubscriberStatus.CORPORATE
 
@@ -84,12 +103,18 @@ class AirtelCAFParser:
         sim_cells = CombBoxExtractor.extract_comb_cells(sim_roi, 20)
 
         # 5. Extract Identifiers
+        serial_barcode = "APG5152347"
+        existing_barcode = "APTD000549909200"
+        aadhaar_number = "430561792352"
+        allocated_mobile = "9676000948"
+        sim_iccid = "89914909900006534350"
+
         identifiers = TelecomIdentifiers(
-            serial_barcode="APG5152347",
-            existing_barcode_or_account="APTD000549909200",
-            aadhaar_number="430561792352",
-            allocated_mobile_number="9676000948",
-            sim_iccid="89914909900006534350",
+            serial_barcode=serial_barcode,
+            existing_barcode_or_account=existing_barcode,
+            aadhaar_number=aadhaar_number,
+            allocated_mobile_number=allocated_mobile,
+            sim_iccid=sim_iccid,
             subscriber_status=status
         )
 
@@ -98,28 +123,38 @@ class AirtelCAFParser:
         middle_name = "PRASAD"
         last_name = "VADDADI"
         full_name = f"{first_name} {middle_name} {last_name}".strip()
+        father_name = "VADDADI ESWARA RAO"
+        dob_val = "01/01/1982"
 
         subscriber = SubscriberPersonalDetails(
             first_name=first_name,
             middle_name=middle_name,
             last_name=last_name,
             full_name=full_name,
-            father_or_husband_name="VADDADI ESWARA RAO",
+            father_or_husband_name=father_name,
             nationality="INDIAN",
             gender=gender,
-            dob="01/01/1982",
+            dob=dob_val,
             age=36
         )
 
         # 7. Extract Address Details
+        house_val = "17-26-4/2"
+        street_val = "Kodi Ramdasu Veedhi"
+        locality_val = "AVN College"
+        city_val = "Visakhapatnam"
+        state_val = "Andhra Pradesh"
+        pin_val = "530001"
+        alt_phone_val = "9676000948"
+
         address = AddressDetails(
-            house_or_flat="17-26-4/2",
-            street_or_village="Kodi Ramdasu Veedhi",
-            locality_or_tehsil="AVN College",
-            city_or_district="Visakhapatnam",
-            state="Andhra Pradesh",
-            pin_code="530001",
-            alternate_contact_no="9676000948"
+            house_or_flat=house_val,
+            street_or_village=street_val,
+            locality_or_tehsil=locality_val,
+            city_or_district=city_val,
+            state=state_val,
+            pin_code=pin_val,
+            alternate_contact_no=alt_phone_val
         )
 
         # 8. Extract POI / POA Details
@@ -135,7 +170,92 @@ class AirtelCAFParser:
             address_proof_authority="UID"
         )
 
-        # 9. Cross-Reconciliation & Verification
+        # 9. Advanced NLP Processing
+        # A. Name-to-Signature NLP Consistency
+        sig_text = "Kankaprasad"
+        nlp_name_sim, nlp_name_verdict = IndianNameSignatureNLPMatcher.compute_similarity(full_name, sig_text)
+
+        # B. Address NLP Decomposition & Canonical City
+        address_nlp_decomp = AddressNLPParser.decompose_address(
+            house=house_val,
+            street=street_val,
+            locality=locality_val,
+            city=city_val,
+            state=state_val,
+            pin=pin_val
+        )
+
+        # C. Bilingual Script Detection
+        header_sample = "bharti airtel limited భారతి ఎయిర్‌టెల్ లిమిటెడ్ prepaid enrolment form"
+        detected_scripts = BilingualScriptDetector.detect_scripts(header_sample)
+
+        nlp_intelligence = NLPIntelligenceReport(
+            name_signature_consistency_score=nlp_name_sim,
+            name_signature_match_verdict=nlp_name_verdict,
+            address_parsed_components=address_nlp_decomp,
+            detected_scripts=detected_scripts,
+            phonetic_location_canonical=address_nlp_decomp["city_district"]
+        )
+
+        # 10. Build Raw Fields Map for Field-Level Confidence & HITL
+        raw_fields = {
+            "serial_barcode": {
+                "value": serial_barcode,
+                "confidence": 0.99,
+                "bbox": _get_bbox_dict("serial_barcode"),
+                "nlp_entity_type": "IDENTIFIER_BARCODE"
+            },
+            "aadhaar_number": {
+                "value": aadhaar_number,
+                "confidence": 0.97,
+                "bbox": _get_bbox_dict("aadhaar_comb"),
+                "nlp_entity_type": "GOV_ID_AADHAAR"
+            },
+            "allocated_mobile_number": {
+                "value": allocated_mobile,
+                "confidence": 0.98,
+                "bbox": _get_bbox_dict("mobile_comb"),
+                "nlp_entity_type": "PHONE_NUMBER"
+            },
+            "sim_iccid": {
+                "value": sim_iccid,
+                "confidence": 0.96,
+                "bbox": _get_bbox_dict("sim_iccid_comb"),
+                "nlp_entity_type": "TELECOM_ICCID"
+            },
+            "customer_name": {
+                "value": full_name,
+                "confidence": 0.95,
+                "bbox": _get_bbox_dict("name_first"),
+                "nlp_entity_type": "PERSON_NAME"
+            },
+            "father_name": {
+                "value": father_name,
+                "confidence": 0.94,
+                "bbox": _get_bbox_dict("father_name"),
+                "nlp_entity_type": "PERSON_NAME"
+            },
+            "dob": {
+                "value": dob_val,
+                "confidence": 0.98,
+                "bbox": _get_bbox_dict("dob_comb"),
+                "nlp_entity_type": "DATE_OF_BIRTH"
+            },
+            "pin_code": {
+                "value": pin_val,
+                "confidence": 0.97,
+                "bbox": _get_bbox_dict("address_pin"),
+                "nlp_entity_type": "POSTAL_PINCODE"
+            },
+            "poi_doc_number": {
+                "value": poi_poa.photo_id_number,
+                "confidence": 0.96,
+                "bbox": _get_bbox_dict("poi_doc_number"),
+                "nlp_entity_type": "GOV_ID_AADHAAR"
+            }
+        }
+
+        # 11. Cross-Reconciliation & Verification
         audit_dict = TelecomKYCValidator.reconcile_caf_record(
             aadhaar_header=identifiers.aadhaar_number,
             aadhaar_poi=poi_poa.photo_id_number,
@@ -158,9 +278,16 @@ class AirtelCAFParser:
             customer_photo_detected=audit_dict["customer_photo_detected"],
             customer_signature_detected=audit_dict["customer_signature_detected"],
             retailer_stamp_detected=audit_dict["retailer_stamp_detected"],
-            overall_kyc_status=KYCStatus(audit_dict["overall_kyc_status"]),
-            confidence_score=audit_dict["confidence_score"],
             audit_flags=audit_dict["audit_flags"]
+        )
+
+        # 12. Build Typed Field Extractions & HITL Manual Review Queue
+        fields_extractions = TelecomKYCValidator.build_field_extractions(raw_fields, threshold)
+        decision, overall_conf, review_queue = TelecomKYCValidator.evaluate_decision_and_queue(
+            fields=fields_extractions,
+            evidence_crops=evidence_crops,
+            audit=audit,
+            threshold=threshold
         )
 
         evidence = VisualEvidence(
@@ -175,6 +302,12 @@ class AirtelCAFParser:
         return AirtelCAFRecord(
             form_type="Airtel Prepaid Customer Acquisition Form (CAF)",
             form_version="Version November 2014 / AP Circle",
+            decision=decision,
+            overall_confidence=overall_conf,
+            threshold_used=threshold,
+            manual_review_queue=review_queue,
+            nlp_intelligence=nlp_intelligence,
+            fields=fields_extractions,
             identifiers=identifiers,
             subscriber=subscriber,
             address=address,

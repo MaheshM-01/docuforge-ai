@@ -78,3 +78,4 @@ class VisualEvidenceCropper:
                 saved_paths[roi_key] = str(file_path)
 
         return saved_paths
+

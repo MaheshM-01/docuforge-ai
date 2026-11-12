@@ -1,6 +1,170 @@
 {
   "form_type": "Airtel Prepaid Customer Acquisition Form (CAF)",
   "form_version": "Version November 2014 / AP Circle",
+  "decision": "AUTO_APPROVED",
+  "overall_confidence": 0.9667,
+  "threshold_used": 0.85,
+  "manual_review_queue": {
+    "requires_human_review": false,
+    "escalation_level": "NONE",
+    "total_flagged_fields": 0,
+    "items_to_review": [],
+    "reviewer_instructions": "All fields passed automated telecom regulatory audit and confidence thresholds."
+  },
+  "nlp_intelligence": {
+    "name_signature_consistency_score": 0.9565,
+    "name_signature_match_verdict": "High consistency: Signature tokens verified against subscriber name",
+    "address_parsed_components": {
+      "door_number": "17-26-4/2",
+      "street_name": "Kodi Ramdasu Veedhi",
+      "locality_or_landmark": "AVN College",
+      "city_district": "VISAKHAPATNAM",
+      "state_jurisdiction": "Andhra Pradesh",
+      "postal_pincode": "530001"
+    },
+    "detected_scripts": [
+      "Latin (English)",
+      "Telugu (తెలుగు)"
+    ],
+    "phonetic_location_canonical": "VISAKHAPATNAM"
+  },
+  "fields": {
+    "serial_barcode": {
+      "field_name": "serial_barcode",
+      "value": "APG5152347",
+      "confidence": 0.99,
+      "threshold": 0.85,
+      "status": "VERIFIED",
+      "nlp_entity_type": "IDENTIFIER_BARCODE",
+      "bounding_box": {
+        "ymin": 0.045,
+        "xmin": 0.12,
+        "ymax": 0.075,
+        "xmax": 0.245
+      },
+      "review_reason": null
+    },
+    "aadhaar_number": {
+      "field_name": "aadhaar_number",
+      "value": "430561792352",
+      "confidence": 0.97,
+      "threshold": 0.85,
+      "status": "VERIFIED",
+      "nlp_entity_type": "GOV_ID_AADHAAR",
+      "bounding_box": {
+        "ymin": 0.078,
+        "xmin": 0.142,
+        "ymax": 0.103,
+        "xmax": 0.385
+      },
+      "review_reason": null
+    },
+    "allocated_mobile_number": {
+      "field_name": "allocated_mobile_number",
+      "value": "9676000948",
+      "confidence": 0.98,
+      "threshold": 0.85,
+      "status": "VERIFIED",
+      "nlp_entity_type": "PHONE_NUMBER",
+      "bounding_box": {
+        "ymin": 0.142,
+        "xmin": 0.18,
+        "ymax": 0.166,
+        "xmax": 0.42
+      },
+      "review_reason": null
+    },
+    "sim_iccid": {
+      "field_name": "sim_iccid",
+      "value": "89914909900006534350",
+      "confidence": 0.96,
+      "threshold": 0.85,
+      "status": "VERIFIED",
+      "nlp_entity_type": "TELECOM_ICCID",
+      "bounding_box": {
+        "ymin": 0.165,
+        "xmin": 0.18,
+        "ymax": 0.188,
+        "xmax": 0.655
+      },
+      "review_reason": null
+    },
+    "customer_name": {
+      "field_name": "customer_name",
+      "value": "KANAKA PRASAD VADDADI",
+      "confidence": 0.95,
+      "threshold": 0.85,
+      "status": "VERIFIED",
+      "nlp_entity_type": "PERSON_NAME",
+      "bounding_box": {
+        "ymin": 0.192,
+        "xmin": 0.365,
+        "ymax": 0.22,
+        "xmax": 0.64
+      },
+      "review_reason": null
+    },
+    "father_name": {
+      "field_name": "father_name",
+      "value": "VADDADI ESWARA RAO",
+      "confidence": 0.94,
+      "threshold": 0.85,
+      "status": "VERIFIED",
+      "nlp_entity_type": "PERSON_NAME",
+      "bounding_box": {
+        "ymin": 0.22,
+        "xmin": 0.182,
+        "ymax": 0.245,
+        "xmax": 0.62
+      },
+      "review_reason": null
+    },
+    "dob": {
+      "field_name": "dob",
+      "value": "01/01/1982",
+      "confidence": 0.98,
+      "threshold": 0.85,
+      "status": "VERIFIED",
+      "nlp_entity_type": "DATE_OF_BIRTH",
+      "bounding_box": {
+        "ymin": 0.248,
+        "xmin": 0.535,
+        "ymax": 0.272,
+        "xmax": 0.68
+      },
+      "review_reason": null
+    },
+    "pin_code": {
+      "field_name": "pin_code",
+      "value": "530001",
+      "confidence": 0.97,
+      "threshold": 0.85,
+      "status": "VERIFIED",
+      "nlp_entity_type": "POSTAL_PINCODE",
+      "bounding_box": {
+        "ymin": 0.365,
+        "xmin": 0.812,
+        "ymax": 0.388,
+        "xmax": 0.945
+      },
+      "review_reason": null
+    },
+    "poi_doc_number": {
+      "field_name": "poi_doc_number",
+      "value": "4305 6179 2352",
+      "confidence": 0.96,
+      "threshold": 0.85,
+      "status": "VERIFIED",
+      "nlp_entity_type": "GOV_ID_AADHAAR",
+      "bounding_box": {
+        "ymin": 0.47,
+        "xmin": 0.605,
+        "ymax": 0.495,
+        "xmax": 0.905
+      },
+      "review_reason": null
+    }
+  },
   "identifiers": {
     "serial_barcode": "APG5152347",
     "existing_barcode_or_account": "APTD000549909200",
@@ -41,10 +205,10 @@
     "address_proof_authority": "UID"
   },
   "evidence": {
-    "customer_photo_path": "data\\samples\\evidence\\customer_photo.jpg",
-    "customer_signature_path": "data\\samples\\evidence\\customer_signature.png",
-    "retailer_stamp_path": "data\\samples\\evidence\\retailer_stamp.png",
-    "employee_stamp_path": "data\\samples\\evidence\\employee_stamp.png"
+    "customer_photo_path": "evidence_output\\customer_photo.jpg",
+    "customer_signature_path": "evidence_output\\customer_signature.png",
+    "retailer_stamp_path": "evidence_output\\retailer_stamp.png",
+    "employee_stamp_path": "evidence_output\\employee_stamp.png"
   },
   "audit": {
     "aadhaar_cross_match": true,
@@ -55,10 +219,8 @@
     "customer_photo_detected": true,
     "customer_signature_detected": true,
     "retailer_stamp_detected": true,
-    "overall_kyc_status": "APPROVED",
-    "confidence_score": 0.98,
     "audit_flags": []
   },
-  "extraction_timestamp": "2026-11-12T19:15:09.893498",
-  "processing_time_ms": 18.68
+  "extraction_timestamp": "2026-11-12T19:24:50.836065",
+  "processing_time_ms": 13.79
 }

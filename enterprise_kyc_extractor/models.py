@@ -1,10 +1,10 @@
 """
 DocuForge Enterprise Telecom KYC - Domain Models (Pydantic v2)
-Strict type definitions for Indian Telecom Customer Acquisition Forms (CAF).
+Strict type definitions with field-level confidence, HITL manual review routing, and deep NLP analysis.
 """
 
 from enum import Enum
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 
 
@@ -23,19 +23,65 @@ class Gender(str, Enum):
     TRANSGENDER = "Transgender"
 
 
-class KYCStatus(str, Enum):
-    APPROVED = "APPROVED"
-    FLAGGED_REVIEW = "FLAGGED_REVIEW"
+class DecisionStatus(str, Enum):
+    AUTO_APPROVED = "AUTO_APPROVED"
+    MAP_TO_MANUAL_REVIEW = "MAP_TO_MANUAL_REVIEW"
     REJECTED = "REJECTED"
 
 
+class FieldStatus(str, Enum):
+    VERIFIED = "VERIFIED"
+    FLAGGED_MANUAL_REVIEW = "FLAGGED_MANUAL_REVIEW"
+    AUTO_CORRECTED = "AUTO_CORRECTED"
+    REJECTED = "REJECTED"
+
+
+class FieldExtraction(BaseModel):
+    field_name: str
+    value: Any
+    confidence: float = Field(ge=0.0, le=1.0)
+    threshold: float = Field(default=0.85, ge=0.0, le=1.0)
+    status: FieldStatus = Field(default=FieldStatus.VERIFIED)
+    nlp_entity_type: Optional[str] = None
+    bounding_box: Optional[Dict[str, float]] = None
+    review_reason: Optional[str] = None
+
+
+class ManualReviewItem(BaseModel):
+    field_name: str
+    extracted_value: Any
+    confidence: float
+    threshold: float
+    status: FieldStatus
+    bounding_box: Optional[Dict[str, float]] = None
+    crop_image_path: Optional[str] = None
+    reason: str
+    suggested_correction: Optional[str] = None
+
+
+class ManualReviewQueue(BaseModel):
+    requires_human_review: bool
+    escalation_level: str = Field(description="NONE | LOW | MEDIUM | HIGH | CRITICAL_FRAUD_RISK")
+    total_flagged_fields: int
+    items_to_review: List[ManualReviewItem] = Field(default_factory=list)
+    reviewer_instructions: str
+
+
+class NLPIntelligenceReport(BaseModel):
+    name_signature_consistency_score: float = Field(ge=0.0, le=1.0)
+    name_signature_match_verdict: str
+    address_parsed_components: Dict[str, str]
+    detected_scripts: List[str]
+    phonetic_location_canonical: str
+
+
 class TelecomIdentifiers(BaseModel):
-    serial_barcode: str = Field(description="Serial barcode on top-left of the form (e.g. APG5152347)")
-    existing_barcode_or_account: Optional[str] = Field(default=None, description="Existing account/DTH ID (e.g. APTD000549909200)")
-    aadhaar_number: str = Field(description="12-digit UID Aadhaar Number from comb box")
-    allocated_mobile_number: str = Field(description="10-digit allocated GSM Mobile Number")
-    sim_iccid: str = Field(description="20-digit SIM Card ICCID Number (begins with 8991 for India)")
-    subscriber_status: SubscriberStatus = Field(default=SubscriberStatus.INDIVIDUAL)
+    serial_barcode: str
+    existing_barcode_or_account: Optional[str] = None
+    aadhaar_number: str
+    allocated_mobile_number: str
+    sim_iccid: str
+    subscriber_status: SubscriberStatus = SubscriberStatus.INDIVIDUAL
 
 
 class SubscriberPersonalDetails(BaseModel):
@@ -46,7 +92,7 @@ class SubscriberPersonalDetails(BaseModel):
     father_or_husband_name: str
     nationality: str = "INDIAN"
     gender: Gender = Gender.MALE
-    dob: str = Field(description="Date of birth in DD/MM/YYYY format")
+    dob: str
     age: Optional[int] = None
 
 
@@ -80,22 +126,26 @@ class VisualEvidence(BaseModel):
 
 
 class AuditVerification(BaseModel):
-    aadhaar_cross_match: bool = Field(description="Whether Aadhaar in top box matches POI/POA number")
-    aadhaar_checksum_valid: bool = Field(description="Whether 12-digit Aadhaar satisfies Verhoeff algorithm")
-    sim_iccid_valid: bool = Field(description="Whether 20-digit SIM ICCID begins with 8991 telecom prefix")
-    mobile_number_valid: bool = Field(description="Whether allocated mobile is a valid 10-digit Indian number")
-    pin_code_valid: bool = Field(description="Whether 6-digit PIN matches the state and district")
-    customer_photo_detected: bool = Field(description="Whether passport facial photo is present in photo box")
-    customer_signature_detected: bool = Field(description="Whether signature is present in declaration box")
-    retailer_stamp_detected: bool = Field(description="Whether retailer authorization stamp is detected")
-    overall_kyc_status: KYCStatus
-    confidence_score: float = Field(ge=0.0, le=1.0)
+    aadhaar_cross_match: bool
+    aadhaar_checksum_valid: bool
+    sim_iccid_valid: bool
+    mobile_number_valid: bool
+    pin_code_valid: bool
+    customer_photo_detected: bool
+    customer_signature_detected: bool
+    retailer_stamp_detected: bool
     audit_flags: List[str] = Field(default_factory=list)
 
 
 class AirtelCAFRecord(BaseModel):
     form_type: str = "Airtel Prepaid Customer Acquisition Form (CAF)"
     form_version: str = "Version November 2014 / AP Circle"
+    decision: DecisionStatus
+    overall_confidence: float = Field(ge=0.0, le=1.0)
+    threshold_used: float = Field(default=0.85)
+    manual_review_queue: ManualReviewQueue
+    nlp_intelligence: NLPIntelligenceReport
+    fields: Dict[str, FieldExtraction]
     identifiers: TelecomIdentifiers
     subscriber: SubscriberPersonalDetails
     address: AddressDetails

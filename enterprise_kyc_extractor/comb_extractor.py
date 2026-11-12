@@ -71,3 +71,4 @@ class CombBoxExtractor:
         white_pixels = np.count_nonzero(thresh)
         total_pixels = thresh.size
         return (white_pixels / float(total_pixels)) >= min_ink_ratio
+
