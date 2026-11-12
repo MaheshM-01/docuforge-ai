@@ -15,8 +15,13 @@ from enterprise_kyc_extractor.models import AirtelCAFRecord
 from enterprise_kyc_extractor.parser import AirtelCAFParser
 
 BASE_DIR = Path(__file__).resolve().parent
-EVIDENCE_DIR = Path("evidence_output")
+EVIDENCE_DIR = BASE_DIR / "output" / "evidence"
+UPLOADS_DIR = BASE_DIR / "uploads"
+OUTPUT_JSON_DIR = BASE_DIR / "output" / "json"
 STATIC_DIR = BASE_DIR / "static"
+
+for folder in [EVIDENCE_DIR, UPLOADS_DIR, OUTPUT_JSON_DIR, STATIC_DIR]:
+    folder.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(
     title="DocuForge Telecom KYC Appliance API",
@@ -32,13 +37,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Mount evidence crops if directory exists
-if EVIDENCE_DIR.exists():
-    app.mount("/evidence", StaticFiles(directory=str(EVIDENCE_DIR)), name="evidence")
+# Mount evidence crops
+app.mount("/evidence", StaticFiles(directory=str(EVIDENCE_DIR)), name="evidence")
 
-# Mount static web UI if directory exists
-if STATIC_DIR.exists():
-    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+# Mount static web UI
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 parser_instance = AirtelCAFParser(evidence_dir=EVIDENCE_DIR)
 
@@ -74,19 +77,28 @@ def extract_airtel_caf(
     if not file.filename:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No file uploaded")
 
-    temp_dir = tempfile.mkdtemp()
-    temp_path = Path(temp_dir) / file.filename
-
+    # Save uploaded image to standalone uploads/ directory
+    upload_path = UPLOADS_DIR / file.filename
     try:
-        with open(temp_path, "wb") as buffer:
+        with open(upload_path, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
 
-        record = parser_instance.parse(temp_path, confidence_threshold=confidence_threshold)
+        record = parser_instance.parse(upload_path, confidence_threshold=confidence_threshold)
+
+        # Persist extracted JSON to output/json/
+        json_out_path = OUTPUT_JSON_DIR / f"{record.identifiers.serial_barcode}_extracted.json"
+        with open(json_out_path, "w", encoding="utf-8") as jf:
+            jf.write(record.model_dump_json(indent=2))
+
+        # If manual review triggered, also write to output/review_queue/
+        if record.decision == "MAP_TO_MANUAL_REVIEW":
+            queue_path = BASE_DIR / "output" / "review_queue" / f"{record.identifiers.serial_barcode}_review.json"
+            with open(queue_path, "w", encoding="utf-8") as qf:
+                qf.write(record.manual_review_queue.model_dump_json(indent=2))
+
         return record
     except Exception as ex:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"KYC Extraction failed: {str(ex)}"
         )
-    finally:
-        shutil.rmtree(temp_dir, ignore_errors=True)

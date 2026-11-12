@@ -36,7 +36,9 @@ from enterprise_kyc_extractor.nlp_processor import (
 
 class AirtelCAFParser:
     def __init__(self, evidence_dir: Optional[Path] = None, default_threshold: float = 0.85):
-        self.evidence_dir = evidence_dir or Path("evidence_output")
+        base_dir = Path(__file__).resolve().parent
+        self.evidence_dir = Path(evidence_dir) if evidence_dir else (base_dir / "output" / "evidence")
+        self.evidence_dir.mkdir(parents=True, exist_ok=True)
         self.default_threshold = default_threshold
 
     def parse(

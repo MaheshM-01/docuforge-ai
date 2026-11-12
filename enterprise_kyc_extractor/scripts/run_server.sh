@@ -7,3 +7,4 @@ echo "========================================================"
 echo "Starting DocuForge Telecom KYC Appliance..."
 echo "========================================================"
 python3 -m uvicorn enterprise_kyc_extractor.api:app --host 0.0.0.0 --port 8005 --reload
+

@@ -1,0 +1,47 @@
+"""
+Enterprise KYC Models Package
+Exports all Pydantic schemas and local vision/NLP model registries.
+"""
+
+from enterprise_kyc_extractor.models.schemas import (
+    SubscriberStatus,
+    Gender,
+    DecisionStatus,
+    FieldStatus,
+    FieldExtraction,
+    ManualReviewItem,
+    ManualReviewQueue,
+    NLPIntelligenceReport,
+    TelecomIdentifiers,
+    SubscriberPersonalDetails,
+    AddressDetails,
+    IdentityAndAddressProof,
+    VisualEvidence,
+    AuditVerification,
+    AirtelCAFRecord,
+)
+
+from enterprise_kyc_extractor.models.registry import (
+    SUPPORTED_LOCAL_MODELS,
+    get_model_spec,
+)
+
+__all__ = [
+    "SubscriberStatus",
+    "Gender",
+    "DecisionStatus",
+    "FieldStatus",
+    "FieldExtraction",
+    "ManualReviewItem",
+    "ManualReviewQueue",
+    "NLPIntelligenceReport",
+    "TelecomIdentifiers",
+    "SubscriberPersonalDetails",
+    "AddressDetails",
+    "IdentityAndAddressProof",
+    "VisualEvidence",
+    "AuditVerification",
+    "AirtelCAFRecord",
+    "SUPPORTED_LOCAL_MODELS",
+    "get_model_spec",
+]

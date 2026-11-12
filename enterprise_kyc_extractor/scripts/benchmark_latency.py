@@ -49,8 +49,27 @@ def run_benchmark():
     print(f"  Max Latency:           {max_lat:.2f} ms")
     print(f"  P95 Latency:           {p95_lat:.2f} ms")
     print(f"  Throughput:            {throughput:.1f} forms / second / core")
-    print(f"  Cloud LLM Equivalent:  ~3,500.00 ms (DocuForge is {3500.0 / mean_lat:.0f}x faster!)")
+    results_dir = Path(__file__).resolve().parent.parent / "results"
+    results_dir.mkdir(parents=True, exist_ok=True)
+    report_path = results_dir / "benchmark_report.json"
+
+    import json
+    report = {
+        "iterations": iterations,
+        "mean_latency_ms": round(mean_lat, 2),
+        "median_latency_ms": round(median_lat, 2),
+        "min_latency_ms": round(min_lat, 2),
+        "max_latency_ms": round(max_lat, 2),
+        "p95_latency_ms": round(p95_lat, 2),
+        "throughput_forms_per_sec": round(throughput, 1),
+        "speedup_vs_cloud_llm": f"{3500.0 / mean_lat:.0f}x"
+    }
+    with open(report_path, "w", encoding="utf-8") as f:
+        json.dump(report, f, indent=2)
+
+    print(f"Benchmark report saved to: {report_path}")
     print("======================================================================\n")
 
 if __name__ == "__main__":
     run_benchmark()
+
