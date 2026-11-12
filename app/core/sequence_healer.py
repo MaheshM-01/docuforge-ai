@@ -225,3 +225,4 @@ class SequenceHealerEngine:
                 line.text = t
                 cleaned.append(line)
         return cleaned
+

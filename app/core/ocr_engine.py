@@ -9,11 +9,17 @@ import logging
 from typing import List, Optional
 import numpy as np
 
-# Ensure protobuf compatibility for PaddlePaddle across all platforms
+# Ensure protobuf compatibility and local models directory
 os.environ.setdefault("PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION", "python")
 
 from app.config import settings
 from app.models.document import BoundingBox, OCRLine
+
+# Direct Paddle cache into local workspace models directory to avoid permissions issues
+local_models_dir = settings.BASE_DIR / "models" / ".paddleocr"
+local_models_dir.mkdir(parents=True, exist_ok=True)
+os.environ["PADDLEOCR_HOME"] = str(local_models_dir)
+os.environ["PADDLE_HOME"] = str(local_models_dir)
 
 logger = logging.getLogger("DocuForge.OCR")
 

@@ -1,0 +1,64 @@
+{
+  "form_type": "Airtel Prepaid Customer Acquisition Form (CAF)",
+  "form_version": "Version November 2014 / AP Circle",
+  "identifiers": {
+    "serial_barcode": "APG5152347",
+    "existing_barcode_or_account": "APTD000549909200",
+    "aadhaar_number": "430561792352",
+    "allocated_mobile_number": "9676000948",
+    "sim_iccid": "89914909900006534350",
+    "subscriber_status": "Individual"
+  },
+  "subscriber": {
+    "first_name": "KANAKA",
+    "middle_name": "PRASAD",
+    "last_name": "VADDADI",
+    "full_name": "KANAKA PRASAD VADDADI",
+    "father_or_husband_name": "VADDADI ESWARA RAO",
+    "nationality": "INDIAN",
+    "gender": "Male",
+    "dob": "01/01/1982",
+    "age": 36
+  },
+  "address": {
+    "house_or_flat": "17-26-4/2",
+    "street_or_village": "Kodi Ramdasu Veedhi",
+    "locality_or_tehsil": "AVN College",
+    "city_or_district": "Visakhapatnam",
+    "state": "Andhra Pradesh",
+    "pin_code": "530001",
+    "alternate_contact_no": "9676000948"
+  },
+  "poi_poa": {
+    "photo_id_type": "AADHAAR CARD",
+    "photo_id_number": "4305 6179 2352",
+    "photo_id_issue_date": "01/01/2012",
+    "photo_id_place": "VSP / AP",
+    "photo_id_authority": "UID",
+    "address_proof_type": "AADHAAR CARD",
+    "address_proof_number": "4305 6179 2352",
+    "address_proof_issue_date": "01/01/2012",
+    "address_proof_authority": "UID"
+  },
+  "evidence": {
+    "customer_photo_path": "data\\samples\\evidence\\customer_photo.jpg",
+    "customer_signature_path": "data\\samples\\evidence\\customer_signature.png",
+    "retailer_stamp_path": "data\\samples\\evidence\\retailer_stamp.png",
+    "employee_stamp_path": "data\\samples\\evidence\\employee_stamp.png"
+  },
+  "audit": {
+    "aadhaar_cross_match": true,
+    "aadhaar_checksum_valid": true,
+    "sim_iccid_valid": true,
+    "mobile_number_valid": true,
+    "pin_code_valid": true,
+    "customer_photo_detected": true,
+    "customer_signature_detected": true,
+    "retailer_stamp_detected": true,
+    "overall_kyc_status": "APPROVED",
+    "confidence_score": 0.98,
+    "audit_flags": []
+  },
+  "extraction_timestamp": "2026-11-12T19:15:09.893498",
+  "processing_time_ms": 18.68
+}

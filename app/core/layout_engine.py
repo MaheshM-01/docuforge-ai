@@ -118,3 +118,4 @@ class SpatialLayoutEngine:
             return BlockType.FOOTER
 
         return BlockType.PARAGRAPH
+

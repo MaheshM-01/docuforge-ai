@@ -176,3 +176,4 @@ class TableExtractionEngine:
                 extraction_method="stream_heuristic"
             )
         ]
+

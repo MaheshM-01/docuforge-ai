@@ -117,3 +117,4 @@ class PDFIntelligenceEngine:
         w, h = float(page.rect.width), float(page.rect.height)
         doc.close()
         return w, h
+

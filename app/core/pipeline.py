@@ -240,3 +240,4 @@ class DocuForgePipeline:
 
         logger.info(f"==> DocuForge Pipeline finished in {elapsed_ms}ms (Quality: {overall_quality:.1%})")
         return pipeline_res
+

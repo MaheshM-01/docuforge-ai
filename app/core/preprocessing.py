@@ -180,3 +180,4 @@ class ImagePreprocessor:
             return upscaled, True
 
         return image, False
+

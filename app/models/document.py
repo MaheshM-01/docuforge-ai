@@ -210,3 +210,4 @@ class PipelineResult:
     pipeline_steps: List[str]
     processing_time_ms: float
     warnings: List[str] = field(default_factory=list)
+
