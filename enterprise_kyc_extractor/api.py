@@ -8,9 +8,15 @@ import tempfile
 from pathlib import Path
 from fastapi import FastAPI, UploadFile, File, Query, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 
 from enterprise_kyc_extractor.models import AirtelCAFRecord
 from enterprise_kyc_extractor.parser import AirtelCAFParser
+
+BASE_DIR = Path(__file__).resolve().parent
+EVIDENCE_DIR = Path("evidence_output")
+STATIC_DIR = BASE_DIR / "static"
 
 app = FastAPI(
     title="DocuForge Telecom KYC Appliance API",
@@ -26,7 +32,24 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-parser_instance = AirtelCAFParser(evidence_dir=Path("evidence_output"))
+# Mount evidence crops if directory exists
+if EVIDENCE_DIR.exists():
+    app.mount("/evidence", StaticFiles(directory=str(EVIDENCE_DIR)), name="evidence")
+
+# Mount static web UI if directory exists
+if STATIC_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+parser_instance = AirtelCAFParser(evidence_dir=EVIDENCE_DIR)
+
+
+@app.get("/", tags=["Console UI"])
+def serve_ui():
+    """Serves the interactive Enterprise Verification & Manual Review Console."""
+    index_file = STATIC_DIR / "index.html"
+    if index_file.exists():
+        return FileResponse(index_file)
+    return {"message": "DocuForge Telecom KYC Appliance API is running. Visit /docs for Swagger."}
 
 
 @app.get("/api/v1/health", tags=["System Health"])

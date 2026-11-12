@@ -1,0 +1,28 @@
+version: '3.8'
+
+services:
+  telecom-kyc-appliance:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: docuforge_telecom_kyc_appliance
+    restart: unless-stopped
+    ports:
+      - "8005:8005"
+    environment:
+      - APP_ENV=production
+      - KYC_DEFAULT_THRESHOLD=0.85
+      - EVIDENCE_DIR=/app/evidence_output
+      - PYTHONIOENCODING=utf-8
+    volumes:
+      - evidence_data:/app/evidence_output
+      - samples_data:/app/data/samples
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8005/api/v1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  evidence_data:
+  samples_data:
