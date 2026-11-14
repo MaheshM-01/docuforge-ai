@@ -26,6 +26,11 @@ from enterprise_kyc_extractor.models.registry import (
     get_model_spec,
 )
 
+from enterprise_kyc_extractor.models.template_profile import (
+    FormTemplateProfile,
+    TemplateCalibrationRegistry,
+)
+
 __all__ = [
     "SubscriberStatus",
     "Gender",
@@ -44,4 +49,6 @@ __all__ = [
     "AirtelCAFRecord",
     "SUPPORTED_LOCAL_MODELS",
     "get_model_spec",
+    "FormTemplateProfile",
+    "TemplateCalibrationRegistry",
 ]

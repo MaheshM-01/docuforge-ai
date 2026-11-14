@@ -29,10 +29,10 @@ AIRTEL_CAF_ROIS: Dict[str, Tuple[float, float, float, float]] = {
     "status_corporate": (0.120, 0.325, 0.140, 0.365),
 
     # 5. Personal Details Comb Boxes
-    "name_first": (0.192, 0.365, 0.220, 0.640),
-    "name_middle": (0.192, 0.640, 0.220, 0.785),
-    "name_last": (0.192, 0.182, 0.220, 0.360),
-    "father_name": (0.220, 0.182, 0.245, 0.620),
+    "name_first": (0.200, 0.365, 0.220, 0.640),
+    "name_middle": (0.200, 0.640, 0.220, 0.785),
+    "name_last": (0.200, 0.182, 0.220, 0.360),
+    "father_name": (0.226, 0.182, 0.246, 0.620),
     "nationality": (0.245, 0.180, 0.270, 0.350),
     "gender_male": (0.248, 0.428, 0.268, 0.450),
     "gender_female": (0.248, 0.470, 0.268, 0.490),
