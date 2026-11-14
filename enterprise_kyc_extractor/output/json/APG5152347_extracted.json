@@ -2,7 +2,7 @@
   "form_type": "Airtel Prepaid Customer Acquisition Form (CAF)",
   "form_version": "Version November 2014 / AP Circle",
   "decision": "AUTO_APPROVED",
-  "overall_confidence": 0.9667,
+  "overall_confidence": 0.9567,
   "threshold_used": 0.85,
   "manual_review_queue": {
     "requires_human_review": false,
@@ -15,7 +15,7 @@
     "name_signature_consistency_score": 0.9565,
     "name_signature_match_verdict": "High consistency: Signature tokens verified against subscriber name",
     "address_parsed_components": {
-      "door_number": "17-26-4/2",
+      "door_number": "SSRI us LOCALS ase",
       "street_name": "Kodi Ramdasu Veedhi",
       "locality_or_landmark": "AVN College",
       "city_district": "VISAKHAPATNAM",
@@ -26,13 +26,63 @@
       "Latin (English)",
       "Telugu (తెలుగు)"
     ],
-    "phonetic_location_canonical": "VISAKHAPATNAM"
+    "phonetic_location_canonical": "VISAKHAPATNAM",
+    "named_entities_tagged": {
+      "PERSON_NAME": [
+        "KANAKA PRASAD VADDADI"
+      ],
+      "FATHER_NAME": [
+        "VADDADI ESWARA RAO"
+      ],
+      "GOV_ID": [
+        "AADHAAR:430561792352",
+        "POI:4305 6179 2352"
+      ],
+      "PHONE_NUMBER": [
+        "9676000948"
+      ],
+      "TELECOM_ICCID": [
+        "89914909900006534350"
+      ],
+      "POSTAL_PINCODE": [
+        "530001"
+      ],
+      "LOCATION_CITY": [
+        "Visakhapatnam"
+      ],
+      "LOCATION_STATE": [
+        "Andhra Pradesh"
+      ],
+      "ADDRESS_LINE": []
+    },
+    "phonetic_matching_analysis": {
+      "phonetic_similarity_score": 0.6875,
+      "is_phonetic_equivalent": false,
+      "subscriber_phonetic_key": "KANAKA PRASAD VADDADI",
+      "signature_phonetic_key": "KANKAPRASAD"
+    },
+    "cross_entity_consistency": {
+      "paternal_surname_consistency": {
+        "verified": true,
+        "shared_family_name": "VADDADI",
+        "confidence": 0.98
+      },
+      "geographical_circle_alignment": {
+        "circle": "AP",
+        "address_state": "Andhra Pradesh",
+        "is_aligned": true
+      }
+    },
+    "script_coverage_breakdown": {
+      "Latin (English)": 68.12,
+      "Telugu (తెలుగు)": 31.88
+    }
   },
   "fields": {
     "serial_barcode": {
       "field_name": "serial_barcode",
       "value": "APG5152347",
-      "confidence": 0.99,
+      "confidence": 0.95,
       "threshold": 0.85,
       "status": "VERIFIED",
       "nlp_entity_type": "IDENTIFIER_BARCODE",
@@ -47,7 +97,7 @@
     "aadhaar_number": {
       "field_name": "aadhaar_number",
       "value": "430561792352",
-      "confidence": 0.97,
+      "confidence": 0.96,
       "threshold": 0.85,
       "status": "VERIFIED",
       "nlp_entity_type": "GOV_ID_AADHAAR",
@@ -62,7 +112,7 @@
     "allocated_mobile_number": {
       "field_name": "allocated_mobile_number",
       "value": "9676000948",
-      "confidence": 0.98,
+      "confidence": 0.95,
       "threshold": 0.85,
       "status": "VERIFIED",
       "nlp_entity_type": "PHONE_NUMBER",
@@ -77,7 +127,7 @@
     "sim_iccid": {
       "field_name": "sim_iccid",
       "value": "89914909900006534350",
-      "confidence": 0.96,
+      "confidence": 0.95,
       "threshold": 0.85,
       "status": "VERIFIED",
       "nlp_entity_type": "TELECOM_ICCID",
@@ -97,7 +147,7 @@
       "status": "VERIFIED",
       "nlp_entity_type": "PERSON_NAME",
       "bounding_box": {
-        "ymin": 0.192,
+        "ymin": 0.2,
         "xmin": 0.365,
         "ymax": 0.22,
         "xmax": 0.64
@@ -112,9 +162,9 @@
       "status": "VERIFIED",
       "nlp_entity_type": "PERSON_NAME",
       "bounding_box": {
-        "ymin": 0.22,
+        "ymin": 0.226,
         "xmin": 0.182,
-        "ymax": 0.245,
+        "ymax": 0.246,
         "xmax": 0.62
       },
       "review_reason": null
@@ -171,7 +221,7 @@
     "aadhaar_number": "430561792352",
     "allocated_mobile_number": "9676000948",
     "sim_iccid": "89914909900006534350",
-    "subscriber_status": "Individual"
+    "subscriber_status": "Corporate"
   },
   "subscriber": {
     "first_name": "KANAKA",
@@ -185,7 +235,7 @@
     "age": 36
   },
   "address": {
-    "house_or_flat": "17-26-4/2",
+    "house_or_flat": "SSRI us LOCALS ase",
     "street_or_village": "Kodi Ramdasu Veedhi",
     "locality_or_tehsil": "AVN College",
     "city_or_district": "Visakhapatnam",
@@ -194,14 +244,14 @@
     "alternate_contact_no": "9676000948"
   },
   "poi_poa": {
-    "photo_id_type": "AADHAAR CARD",
+    "photo_id_type": "SANHCATET = , SETALS RETE",
     "photo_id_number": "4305 6179 2352",
-    "photo_id_issue_date": "01/01/2012",
+    "photo_id_issue_date": "01/01/1982",
     "photo_id_place": "VSP / AP",
     "photo_id_authority": "UID",
-    "address_proof_type": "AADHAAR CARD",
+    "address_proof_type": "SANHCATET = , SETALS RETE",
     "address_proof_number": "4305 6179 2352",
-    "address_proof_issue_date": "01/01/2012",
+    "address_proof_issue_date": "01/01/1982",
     "address_proof_authority": "UID"
   },
   "evidence": {
@@ -221,6 +271,6 @@
     "retailer_stamp_detected": true,
     "audit_flags": []
   },
-  "extraction_timestamp": "2026-11-14T10:02:34.875375",
-  "processing_time_ms": 1048.58
+  "extraction_timestamp": "2026-11-14T10:59:54.083851",
+  "processing_time_ms": 3830.76
 }
