@@ -1,0 +1,2008 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "DocuForge Telecom KYC Engine API",
+    "description": "Enterprise Telecom Customer Acquisition Form (CAF) Automated Extraction Platform. Engineered for 30,000 documents/day on-premise execution with local C++ Tesseract OCR, bilingual NLP verification, Human-In-The-Loop review routing, and full relational persistence.",
+    "version": "2.0.0"
+  },
+  "paths": {
+    "/": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Root Index",
+        "description": "Serves the interactive web console or provides API directory.",
+        "operationId": "root_index__get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Health Check",
+        "description": "Health check validating database connectivity, OCR engine readiness, and SLA.",
+        "operationId": "health_check_api_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/kyc/extract": {
+      "post": {
+        "tags": [
+          "KYC Extraction & Ingestion"
+        ],
+        "summary": "Upload & Extract Scanned CAF Form",
+        "description": "Ingests scanned Airtel CAF image, runs local C++ Tesseract OCR + Comb Box Extractor + NLP verification,\nevaluates confidence thresholds, and atomically persists the record into the database.",
+        "operationId": "extract_and_persist_caf_api_v1_kyc_extract_post",
+        "parameters": [
+          {
+            "name": "confidence_threshold",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "description": "Minimum confidence threshold. Fields below this route to Manual Review.",
+              "default": 0.85,
+              "title": "Confidence Threshold"
+            },
+            "description": "Minimum confidence threshold. Fields below this route to Manual Review."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_extract_and_persist_caf_api_v1_kyc_extract_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AirtelCAFRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/kyc/records": {
+      "get": {
+        "tags": [
+          "Records Explorer"
+        ],
+        "summary": "List Processed KYC Records",
+        "description": "Returns a paginated list of KYC records for frontend data tables,\nsupporting real-time search and decision filters.",
+        "operationId": "list_records_api_v1_kyc_records_get",
+        "parameters": [
+          {
+            "name": "decision",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by decision: AUTO_APPROVED | MAP_TO_MANUAL_REVIEW | REJECTED",
+              "title": "Decision"
+            },
+            "description": "Filter by decision: AUTO_APPROVED | MAP_TO_MANUAL_REVIEW | REJECTED"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Search by barcode, full name, mobile, or Aadhaar number",
+              "title": "Search"
+            },
+            "description": "Search by barcode, full name, mobile, or Aadhaar number"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number"
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Items per page",
+              "default": 20,
+              "title": "Page Size"
+            },
+            "description": "Items per page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CAFRecordListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/kyc/records/{record_id}": {
+      "get": {
+        "tags": [
+          "Records Explorer"
+        ],
+        "summary": "Get KYC Record Detail by ID",
+        "description": "Returns the comprehensive record with all relational models,\nevidence crop URLs, audit verifications, and NLP intelligence report.",
+        "operationId": "get_record_detail_api_v1_kyc_records__record_id__get",
+        "parameters": [
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Record Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Records Explorer"
+        ],
+        "summary": "Delete KYC Record",
+        "description": "Deletes a KYC record and cascades to all child relations.",
+        "operationId": "delete_record_api_v1_kyc_records__record_id__delete",
+        "parameters": [
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Record Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/kyc/records/{record_id}/decision": {
+      "post": {
+        "tags": [
+          "Records Explorer"
+        ],
+        "summary": "Override Record Decision",
+        "description": "Allows a supervisor or QA auditor to manually override a CAF decision.",
+        "operationId": "override_record_decision_api_v1_kyc_records__record_id__decision_post",
+        "parameters": [
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Record Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordDecisionOverrideRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/kyc/review-queue": {
+      "get": {
+        "tags": [
+          "Human Review Console (HITL)"
+        ],
+        "summary": "List Pending Review Items",
+        "description": "Returns items flagged for human verification.\nIncludes normalized bounding boxes and crop paths for interactive modal display.",
+        "operationId": "get_manual_review_queue_api_v1_kyc_review_queue_get",
+        "parameters": [
+          {
+            "name": "field_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by flagged field name",
+              "title": "Field Name"
+            },
+            "description": "Filter by flagged field name"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualReviewQueueResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/kyc/review-queue/{item_id}/resolve": {
+      "post": {
+        "tags": [
+          "Human Review Console (HITL)"
+        ],
+        "summary": "Resolve / Correct Flagged Review Item",
+        "description": "Submits human operator correction for a flagged field.\nWhen all fields for a document are resolved, the parent record is automatically promoted to AUTO_APPROVED.",
+        "operationId": "resolve_manual_review_item_api_v1_kyc_review_queue__item_id__resolve_post",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewActionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewActionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/kyc/batches": {
+      "get": {
+        "tags": [
+          "Batch Processing Engine"
+        ],
+        "summary": "List Batch Jobs",
+        "description": "Lists asynchronous batch processing jobs with throughput statistics.",
+        "operationId": "list_batch_jobs_api_v1_kyc_batches_get",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchJobListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/kyc/batches/{batch_id}": {
+      "get": {
+        "tags": [
+          "Batch Processing Engine"
+        ],
+        "summary": "Get Batch Job Status",
+        "description": "Returns real-time progress and SLA throughput metrics for a batch job.",
+        "operationId": "get_batch_job_api_v1_kyc_batches__batch_id__get",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchJobResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/kyc/analytics/dashboard": {
+      "get": {
+        "tags": [
+          "Dashboard Analytics"
+        ],
+        "summary": "Get Executive KPI Summary",
+        "description": "Returns live aggregated KPIs for frontend dashboard metrics cards,\nauto-approval rate gauge, latency SLA tracking, and audit metrics.",
+        "operationId": "get_dashboard_analytics_api_v1_kyc_analytics_dashboard_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsDashboardResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/kyc/evidence/{record_id}/{evidence_type}": {
+      "get": {
+        "tags": [
+          "Visual Evidence Media"
+        ],
+        "summary": "Stream Biometric / Stamp Crop Image",
+        "description": "Streams cropped biometric customer photo, customer signature,\nretailer stamp, or employee verification stamp image for display in Frontend UI.",
+        "operationId": "stream_evidence_media_api_v1_kyc_evidence__record_id___evidence_type__get",
+        "parameters": [
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Record Id"
+            }
+          },
+          {
+            "name": "evidence_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "photo | signature | retailer_stamp | employee_stamp",
+              "title": "Evidence Type"
+            },
+            "description": "photo | signature | retailer_stamp | employee_stamp"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AddressDetails": {
+        "properties": {
+          "house_or_flat": {
+            "type": "string",
+            "title": "House Or Flat"
+          },
+          "street_or_village": {
+            "type": "string",
+            "title": "Street Or Village"
+          },
+          "locality_or_tehsil": {
+            "type": "string",
+            "title": "Locality Or Tehsil"
+          },
+          "city_or_district": {
+            "type": "string",
+            "title": "City Or District"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "pin_code": {
+            "type": "string",
+            "title": "Pin Code"
+          },
+          "alternate_contact_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alternate Contact No"
+          }
+        },
+        "type": "object",
+        "required": [
+          "house_or_flat",
+          "street_or_village",
+          "locality_or_tehsil",
+          "city_or_district",
+          "state",
+          "pin_code"
+        ],
+        "title": "AddressDetails"
+      },
+      "AirtelCAFRecord": {
+        "properties": {
+          "form_type": {
+            "type": "string",
+            "title": "Form Type",
+            "default": "Airtel Prepaid Customer Acquisition Form (CAF)"
+          },
+          "form_version": {
+            "type": "string",
+            "title": "Form Version",
+            "default": "Version November 2014 / AP Circle"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/DecisionStatus"
+          },
+          "overall_confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Overall Confidence"
+          },
+          "threshold_used": {
+            "type": "number",
+            "title": "Threshold Used",
+            "default": 0.85
+          },
+          "manual_review_queue": {
+            "$ref": "#/components/schemas/ManualReviewQueue"
+          },
+          "nlp_intelligence": {
+            "$ref": "#/components/schemas/NLPIntelligenceReport"
+          },
+          "fields": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/FieldExtraction"
+            },
+            "type": "object",
+            "title": "Fields"
+          },
+          "identifiers": {
+            "$ref": "#/components/schemas/TelecomIdentifiers"
+          },
+          "subscriber": {
+            "$ref": "#/components/schemas/SubscriberPersonalDetails"
+          },
+          "address": {
+            "$ref": "#/components/schemas/AddressDetails"
+          },
+          "poi_poa": {
+            "$ref": "#/components/schemas/IdentityAndAddressProof"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/VisualEvidence"
+          },
+          "audit": {
+            "$ref": "#/components/schemas/AuditVerification"
+          },
+          "extraction_timestamp": {
+            "type": "string",
+            "title": "Extraction Timestamp"
+          },
+          "processing_time_ms": {
+            "type": "number",
+            "title": "Processing Time Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision",
+          "overall_confidence",
+          "manual_review_queue",
+          "nlp_intelligence",
+          "fields",
+          "identifiers",
+          "subscriber",
+          "address",
+          "poi_poa",
+          "evidence",
+          "audit",
+          "extraction_timestamp",
+          "processing_time_ms"
+        ],
+        "title": "AirtelCAFRecord"
+      },
+      "AnalyticsDashboardResponse": {
+        "properties": {
+          "total_documents_processed": {
+            "type": "integer",
+            "title": "Total Documents Processed"
+          },
+          "auto_approved_count": {
+            "type": "integer",
+            "title": "Auto Approved Count"
+          },
+          "manual_review_records_count": {
+            "type": "integer",
+            "title": "Manual Review Records Count"
+          },
+          "rejected_count": {
+            "type": "integer",
+            "title": "Rejected Count"
+          },
+          "pending_review_fields_count": {
+            "type": "integer",
+            "title": "Pending Review Fields Count"
+          },
+          "auto_approval_rate_percent": {
+            "type": "number",
+            "title": "Auto Approval Rate Percent"
+          },
+          "average_latency_ms": {
+            "type": "number",
+            "title": "Average Latency Ms"
+          },
+          "daily_target_sla": {
+            "type": "integer",
+            "title": "Daily Target Sla",
+            "default": 30000
+          },
+          "system_health": {
+            "type": "string",
+            "title": "System Health",
+            "default": "OPTIMAL"
+          },
+          "accuracy_matrix": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy Matrix"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_documents_processed",
+          "auto_approved_count",
+          "manual_review_records_count",
+          "rejected_count",
+          "pending_review_fields_count",
+          "auto_approval_rate_percent",
+          "average_latency_ms"
+        ],
+        "title": "AnalyticsDashboardResponse",
+        "description": "Executive KPI summary schema powering the Frontend Dashboard cards and charts."
+      },
+      "AuditVerification": {
+        "properties": {
+          "aadhaar_cross_match": {
+            "type": "boolean",
+            "title": "Aadhaar Cross Match"
+          },
+          "aadhaar_checksum_valid": {
+            "type": "boolean",
+            "title": "Aadhaar Checksum Valid"
+          },
+          "sim_iccid_valid": {
+            "type": "boolean",
+            "title": "Sim Iccid Valid"
+          },
+          "mobile_number_valid": {
+            "type": "boolean",
+            "title": "Mobile Number Valid"
+          },
+          "pin_code_valid": {
+            "type": "boolean",
+            "title": "Pin Code Valid"
+          },
+          "customer_photo_detected": {
+            "type": "boolean",
+            "title": "Customer Photo Detected"
+          },
+          "customer_signature_detected": {
+            "type": "boolean",
+            "title": "Customer Signature Detected"
+          },
+          "retailer_stamp_detected": {
+            "type": "boolean",
+            "title": "Retailer Stamp Detected"
+          },
+          "audit_flags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Audit Flags"
+          }
+        },
+        "type": "object",
+        "required": [
+          "aadhaar_cross_match",
+          "aadhaar_checksum_valid",
+          "sim_iccid_valid",
+          "mobile_number_valid",
+          "pin_code_valid",
+          "customer_photo_detected",
+          "customer_signature_detected",
+          "retailer_stamp_detected"
+        ],
+        "title": "AuditVerification"
+      },
+      "BatchJobListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BatchJobResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "BatchJobListResponse",
+        "description": "List of batch jobs for batch manager dashboard."
+      },
+      "BatchJobResponse": {
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "title": "Batch Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "total_files": {
+            "type": "integer",
+            "title": "Total Files"
+          },
+          "processed_count": {
+            "type": "integer",
+            "title": "Processed Count"
+          },
+          "auto_approved_count": {
+            "type": "integer",
+            "title": "Auto Approved Count"
+          },
+          "manual_review_count": {
+            "type": "integer",
+            "title": "Manual Review Count"
+          },
+          "failed_count": {
+            "type": "integer",
+            "title": "Failed Count"
+          },
+          "throughput_docs_per_sec": {
+            "type": "number",
+            "title": "Throughput Docs Per Sec"
+          },
+          "progress_percent": {
+            "type": "number",
+            "title": "Progress Percent"
+          },
+          "estimated_remaining_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Remaining Seconds"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "batch_id",
+          "name",
+          "status",
+          "total_files",
+          "processed_count",
+          "auto_approved_count",
+          "manual_review_count",
+          "failed_count",
+          "throughput_docs_per_sec",
+          "progress_percent"
+        ],
+        "title": "BatchJobResponse",
+        "description": "Status & throughput metrics for an asynchronous batch processing job."
+      },
+      "Body_extract_and_persist_caf_api_v1_kyc_extract_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "title": "File",
+            "description": "Scanned Airtel CAF image file (JPEG/PNG)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_extract_and_persist_caf_api_v1_kyc_extract_post"
+      },
+      "CAFRecordListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CAFRecordSummaryResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "total_pages": {
+            "type": "integer",
+            "title": "Total Pages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size",
+          "total_pages"
+        ],
+        "title": "CAFRecordListResponse",
+        "description": "Paginated list response for Records Explorer."
+      },
+      "CAFRecordSummaryResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "serial_barcode": {
+            "type": "string",
+            "title": "Serial Barcode"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "allocated_mobile_number": {
+            "type": "string",
+            "title": "Allocated Mobile Number"
+          },
+          "aadhaar_number": {
+            "type": "string",
+            "title": "Aadhaar Number"
+          },
+          "decision": {
+            "type": "string",
+            "title": "Decision"
+          },
+          "overall_confidence": {
+            "type": "number",
+            "title": "Overall Confidence"
+          },
+          "flagged_fields_count": {
+            "type": "integer",
+            "title": "Flagged Fields Count"
+          },
+          "processing_time_ms": {
+            "type": "number",
+            "title": "Processing Time Ms"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "serial_barcode",
+          "full_name",
+          "allocated_mobile_number",
+          "aadhaar_number",
+          "decision",
+          "overall_confidence",
+          "flagged_fields_count",
+          "processing_time_ms",
+          "created_at"
+        ],
+        "title": "CAFRecordSummaryResponse",
+        "description": "Clean summary model for Table/DataGrid listing in the Frontend."
+      },
+      "DecisionStatus": {
+        "type": "string",
+        "enum": [
+          "AUTO_APPROVED",
+          "MAP_TO_MANUAL_REVIEW",
+          "REJECTED"
+        ],
+        "title": "DecisionStatus"
+      },
+      "FieldExtraction": {
+        "properties": {
+          "field_name": {
+            "type": "string",
+            "title": "Field Name"
+          },
+          "value": {
+            "title": "Value"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence"
+          },
+          "threshold": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Threshold",
+            "default": 0.85
+          },
+          "status": {
+            "$ref": "#/components/schemas/FieldStatus",
+            "default": "VERIFIED"
+          },
+          "nlp_entity_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nlp Entity Type"
+          },
+          "bounding_box": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bounding Box"
+          },
+          "review_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "field_name",
+          "value",
+          "confidence"
+        ],
+        "title": "FieldExtraction"
+      },
+      "FieldStatus": {
+        "type": "string",
+        "enum": [
+          "VERIFIED",
+          "FLAGGED_MANUAL_REVIEW",
+          "AUTO_CORRECTED",
+          "REJECTED"
+        ],
+        "title": "FieldStatus"
+      },
+      "Gender": {
+        "type": "string",
+        "enum": [
+          "Male",
+          "Female",
+          "Transgender"
+        ],
+        "title": "Gender"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "IdentityAndAddressProof": {
+        "properties": {
+          "photo_id_type": {
+            "type": "string",
+            "title": "Photo Id Type",
+            "default": "AADHAAR CARD"
+          },
+          "photo_id_number": {
+            "type": "string",
+            "title": "Photo Id Number"
+          },
+          "photo_id_issue_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Id Issue Date"
+          },
+          "photo_id_place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Id Place"
+          },
+          "photo_id_authority": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Id Authority",
+            "default": "UID"
+          },
+          "address_proof_type": {
+            "type": "string",
+            "title": "Address Proof Type",
+            "default": "AADHAAR CARD"
+          },
+          "address_proof_number": {
+            "type": "string",
+            "title": "Address Proof Number"
+          },
+          "address_proof_issue_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address Proof Issue Date"
+          },
+          "address_proof_authority": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address Proof Authority",
+            "default": "UID"
+          }
+        },
+        "type": "object",
+        "required": [
+          "photo_id_number",
+          "address_proof_number"
+        ],
+        "title": "IdentityAndAddressProof"
+      },
+      "ManualReviewItem": {
+        "properties": {
+          "field_name": {
+            "type": "string",
+            "title": "Field Name"
+          },
+          "extracted_value": {
+            "title": "Extracted Value"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "threshold": {
+            "type": "number",
+            "title": "Threshold"
+          },
+          "status": {
+            "$ref": "#/components/schemas/FieldStatus"
+          },
+          "bounding_box": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bounding Box"
+          },
+          "crop_image_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crop Image Path"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "suggested_correction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Correction"
+          }
+        },
+        "type": "object",
+        "required": [
+          "field_name",
+          "extracted_value",
+          "confidence",
+          "threshold",
+          "status",
+          "reason"
+        ],
+        "title": "ManualReviewItem"
+      },
+      "ManualReviewItemResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "record_id": {
+            "type": "string",
+            "title": "Record Id"
+          },
+          "serial_barcode": {
+            "type": "string",
+            "title": "Serial Barcode"
+          },
+          "field_name": {
+            "type": "string",
+            "title": "Field Name"
+          },
+          "extracted_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extracted Value"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "threshold": {
+            "type": "number",
+            "title": "Threshold"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "bounding_box": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bounding Box"
+          },
+          "crop_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crop Image Url"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "suggested_correction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Correction"
+          },
+          "resolved_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved Value"
+          },
+          "resolved_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved By"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "reviewer_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer Notes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "record_id",
+          "serial_barcode",
+          "field_name",
+          "confidence",
+          "threshold",
+          "status",
+          "reason",
+          "created_at"
+        ],
+        "title": "ManualReviewItemResponse",
+        "description": "Item-level review schema for the HITL Human Review Console."
+      },
+      "ManualReviewQueue": {
+        "properties": {
+          "requires_human_review": {
+            "type": "boolean",
+            "title": "Requires Human Review"
+          },
+          "escalation_level": {
+            "type": "string",
+            "title": "Escalation Level",
+            "description": "NONE | LOW | MEDIUM | HIGH | CRITICAL_FRAUD_RISK"
+          },
+          "total_flagged_fields": {
+            "type": "integer",
+            "title": "Total Flagged Fields"
+          },
+          "items_to_review": {
+            "items": {
+              "$ref": "#/components/schemas/ManualReviewItem"
+            },
+            "type": "array",
+            "title": "Items To Review"
+          },
+          "reviewer_instructions": {
+            "type": "string",
+            "title": "Reviewer Instructions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "requires_human_review",
+          "escalation_level",
+          "total_flagged_fields",
+          "reviewer_instructions"
+        ],
+        "title": "ManualReviewQueue"
+      },
+      "ManualReviewQueueResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ManualReviewItemResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total_pending": {
+            "type": "integer",
+            "title": "Total Pending"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total_pending",
+          "page",
+          "page_size"
+        ],
+        "title": "ManualReviewQueueResponse",
+        "description": "List response for the HITL Review Queue console."
+      },
+      "NLPIntelligenceReport": {
+        "properties": {
+          "name_signature_consistency_score": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Name Signature Consistency Score"
+          },
+          "name_signature_match_verdict": {
+            "type": "string",
+            "title": "Name Signature Match Verdict"
+          },
+          "address_parsed_components": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Address Parsed Components"
+          },
+          "detected_scripts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Detected Scripts"
+          },
+          "phonetic_location_canonical": {
+            "type": "string",
+            "title": "Phonetic Location Canonical"
+          },
+          "named_entities_tagged": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Named Entities Tagged"
+          },
+          "phonetic_matching_analysis": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phonetic Matching Analysis"
+          },
+          "cross_entity_consistency": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cross Entity Consistency"
+          },
+          "script_coverage_breakdown": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Script Coverage Breakdown"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name_signature_consistency_score",
+          "name_signature_match_verdict",
+          "address_parsed_components",
+          "detected_scripts",
+          "phonetic_location_canonical"
+        ],
+        "title": "NLPIntelligenceReport"
+      },
+      "RecordDecisionOverrideRequest": {
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/DecisionStatus",
+            "description": "AUTO_APPROVED | REJECTED"
+          },
+          "reviewer_id": {
+            "type": "string",
+            "title": "Reviewer Id"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision",
+          "reviewer_id",
+          "reason"
+        ],
+        "title": "RecordDecisionOverrideRequest",
+        "description": "Payload for manual supervisor override of entire CAF decision."
+      },
+      "ReviewActionRequest": {
+        "properties": {
+          "resolved_value": {
+            "type": "string",
+            "title": "Resolved Value",
+            "description": "Corrected/verified value confirmed by human operator"
+          },
+          "resolved_by": {
+            "type": "string",
+            "title": "Resolved By",
+            "description": "Operator username or employee ID"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "RESOLVED | REJECTED",
+            "default": "RESOLVED"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes",
+            "description": "Optional auditor explanation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "resolved_value",
+          "resolved_by"
+        ],
+        "title": "ReviewActionRequest",
+        "description": "Request payload submitted by human reviewer when correcting a flagged field."
+      },
+      "ReviewActionResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success"
+          },
+          "item_id": {
+            "type": "string",
+            "title": "Item Id"
+          },
+          "field_name": {
+            "type": "string",
+            "title": "Field Name"
+          },
+          "resolved_value": {
+            "type": "string",
+            "title": "Resolved Value"
+          },
+          "parent_record_decision": {
+            "type": "string",
+            "title": "Parent Record Decision"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "success",
+          "item_id",
+          "field_name",
+          "resolved_value",
+          "parent_record_decision",
+          "message"
+        ],
+        "title": "ReviewActionResponse",
+        "description": "Response returned upon resolving a manual review item."
+      },
+      "SubscriberPersonalDetails": {
+        "properties": {
+          "first_name": {
+            "type": "string",
+            "title": "First Name"
+          },
+          "middle_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Middle Name"
+          },
+          "last_name": {
+            "type": "string",
+            "title": "Last Name"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "father_or_husband_name": {
+            "type": "string",
+            "title": "Father Or Husband Name"
+          },
+          "nationality": {
+            "type": "string",
+            "title": "Nationality",
+            "default": "INDIAN"
+          },
+          "gender": {
+            "$ref": "#/components/schemas/Gender",
+            "default": "Male"
+          },
+          "dob": {
+            "type": "string",
+            "title": "Dob"
+          },
+          "age": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age"
+          }
+        },
+        "type": "object",
+        "required": [
+          "first_name",
+          "last_name",
+          "full_name",
+          "father_or_husband_name",
+          "dob"
+        ],
+        "title": "SubscriberPersonalDetails"
+      },
+      "SubscriberStatus": {
+        "type": "string",
+        "enum": [
+          "Individual",
+          "Bulk",
+          "Corporate",
+          "Foreigner",
+          "Outstation",
+          "Data card"
+        ],
+        "title": "SubscriberStatus"
+      },
+      "TelecomIdentifiers": {
+        "properties": {
+          "serial_barcode": {
+            "type": "string",
+            "title": "Serial Barcode"
+          },
+          "existing_barcode_or_account": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Existing Barcode Or Account"
+          },
+          "aadhaar_number": {
+            "type": "string",
+            "title": "Aadhaar Number"
+          },
+          "allocated_mobile_number": {
+            "type": "string",
+            "title": "Allocated Mobile Number"
+          },
+          "sim_iccid": {
+            "type": "string",
+            "title": "Sim Iccid"
+          },
+          "subscriber_status": {
+            "$ref": "#/components/schemas/SubscriberStatus",
+            "default": "Individual"
+          }
+        },
+        "type": "object",
+        "required": [
+          "serial_barcode",
+          "aadhaar_number",
+          "allocated_mobile_number",
+          "sim_iccid"
+        ],
+        "title": "TelecomIdentifiers"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "VisualEvidence": {
+        "properties": {
+          "customer_photo_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Photo Path"
+          },
+          "customer_signature_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Signature Path"
+          },
+          "retailer_stamp_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retailer Stamp Path"
+          },
+          "employee_stamp_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employee Stamp Path"
+          }
+        },
+        "type": "object",
+        "title": "VisualEvidence"
+      }
+    }
+  }
+}

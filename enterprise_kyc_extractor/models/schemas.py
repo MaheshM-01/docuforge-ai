@@ -1,8 +1,10 @@
 """
-DocuForge Enterprise Telecom KYC - Domain Models (Pydantic v2)
-Strict type definitions with field-level confidence, HITL manual review routing, and deep NLP analysis.
+DocuForge Enterprise Telecom KYC - Domain & API Schemas (Pydantic v2)
+Strict type definitions with field-level confidence, HITL manual review routing,
+deep NLP analysis, and rich REST API contracts for frontend UI integration.
 """
 
+from datetime import datetime
 from enum import Enum
 from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
@@ -158,3 +160,137 @@ class AirtelCAFRecord(BaseModel):
     audit: AuditVerification
     extraction_timestamp: str
     processing_time_ms: float
+
+
+# =========================================================================
+# FRONTEND API CONTRACTS (Pydantic v2 schemas for Frontend UI Developers)
+# =========================================================================
+
+class CAFRecordSummaryResponse(BaseModel):
+    """Clean summary model for Table/DataGrid listing in the Frontend."""
+    id: str
+    serial_barcode: str
+    full_name: str
+    allocated_mobile_number: str
+    aadhaar_number: str
+    decision: str
+    overall_confidence: float
+    flagged_fields_count: int
+    processing_time_ms: float
+    created_at: datetime
+
+
+class CAFRecordListResponse(BaseModel):
+    """Paginated list response for Records Explorer."""
+    items: List[CAFRecordSummaryResponse]
+    total: int
+    page: int
+    page_size: int
+    total_pages: int
+
+
+class EvidenceURLs(BaseModel):
+    """Direct web-accessible URLs for biometric crops displayed in Frontend viewer."""
+    customer_photo_url: Optional[str] = None
+    customer_signature_url: Optional[str] = None
+    retailer_stamp_url: Optional[str] = None
+    employee_stamp_url: Optional[str] = None
+
+
+class ManualReviewItemResponse(BaseModel):
+    """Item-level review schema for the HITL Human Review Console."""
+    id: str
+    record_id: str
+    serial_barcode: str
+    field_name: str
+    extracted_value: Optional[str] = None
+    confidence: float
+    threshold: float
+    status: str
+    bounding_box: Optional[Dict[str, float]] = None
+    crop_image_url: Optional[str] = None
+    reason: str
+    suggested_correction: Optional[str] = None
+    resolved_value: Optional[str] = None
+    resolved_by: Optional[str] = None
+    resolved_at: Optional[datetime] = None
+    reviewer_notes: Optional[str] = None
+    created_at: datetime
+
+
+class ManualReviewQueueResponse(BaseModel):
+    """List response for the HITL Review Queue console."""
+    items: List[ManualReviewItemResponse]
+    total_pending: int
+    page: int
+    page_size: int
+
+
+class ReviewActionRequest(BaseModel):
+    """Request payload submitted by human reviewer when correcting a flagged field."""
+    resolved_value: str = Field(description="Corrected/verified value confirmed by human operator")
+    resolved_by: str = Field(description="Operator username or employee ID")
+    status: str = Field(default="RESOLVED", description="RESOLVED | REJECTED")
+    notes: Optional[str] = Field(default=None, description="Optional auditor explanation")
+
+
+class ReviewActionResponse(BaseModel):
+    """Response returned upon resolving a manual review item."""
+    success: bool
+    item_id: str
+    field_name: str
+    resolved_value: str
+    parent_record_decision: str
+    message: str
+
+
+class RecordDecisionOverrideRequest(BaseModel):
+    """Payload for manual supervisor override of entire CAF decision."""
+    decision: DecisionStatus = Field(description="AUTO_APPROVED | REJECTED")
+    reviewer_id: str
+    reason: str
+
+
+class BatchCreateRequest(BaseModel):
+    """Request to initiate automated bulk batch processing."""
+    batch_name: str
+    input_directory: Optional[str] = None
+    confidence_threshold: float = Field(default=0.85, ge=0.0, le=1.0)
+    num_workers: int = Field(default=8, ge=1, le=32)
+
+
+class BatchJobResponse(BaseModel):
+    """Status & throughput metrics for an asynchronous batch processing job."""
+    batch_id: str
+    name: str
+    status: str
+    total_files: int
+    processed_count: int
+    auto_approved_count: int
+    manual_review_count: int
+    failed_count: int
+    throughput_docs_per_sec: float
+    progress_percent: float
+    estimated_remaining_seconds: Optional[float] = None
+    started_at: Optional[datetime] = None
+    completed_at: Optional[datetime] = None
+
+
+class BatchJobListResponse(BaseModel):
+    """List of batch jobs for batch manager dashboard."""
+    items: List[BatchJobResponse]
+    total: int
+
+
+class AnalyticsDashboardResponse(BaseModel):
+    """Executive KPI summary schema powering the Frontend Dashboard cards and charts."""
+    total_documents_processed: int
+    auto_approved_count: int
+    manual_review_records_count: int
+    rejected_count: int
+    pending_review_fields_count: int
+    auto_approval_rate_percent: float
+    average_latency_ms: float
+    daily_target_sla: int = 30000
+    system_health: str = "OPTIMAL"
+    accuracy_matrix: Optional[Dict[str, Any]] = None

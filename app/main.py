@@ -99,6 +99,11 @@ app.include_router(classify_router)
 app.include_router(validate_router)
 app.include_router(export_router)
 
+# Mount Enterprise Telecom KYC Subsystem
+from enterprise_kyc_extractor.api import app as kyc_app
+app.mount("/kyc", kyc_app)
+
+
 
 if __name__ == "__main__":
     import uvicorn
