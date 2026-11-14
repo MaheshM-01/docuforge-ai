@@ -61,6 +61,11 @@ for folder in [EVIDENCE_DIR, UPLOADS_DIR, OUTPUT_JSON_DIR, STATIC_DIR]:
 async def lifespan(app: FastAPI):
     logger.info("Initializing database tables via lifespan startup...")
     init_db()
+    try:
+        from enterprise_kyc_extractor.database.seed import seed_database
+        seed_database(force=False)
+    except Exception as e:
+        logger.warning(f"Lifespan seed check notice: {e}")
     yield
     logger.info("Shutting down DocuForge Telecom KYC Engine...")
 
@@ -180,6 +185,53 @@ def extract_and_persist_caf(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"KYC Extraction failed: {str(ex)}"
+        )
+
+
+@app.post(
+    "/api/v1/kyc/parse-sample",
+    response_model=AirtelCAFRecord,
+    tags=["KYC Extraction & Ingestion"],
+    summary="Parse Bundled Sample Airtel CAF"
+)
+def parse_sample_caf(
+    confidence_threshold: float = Query(0.85, ge=0.0, le=1.0, description="Minimum confidence threshold"),
+    force: bool = Query(False, description="Whether to re-extract even if record exists in database"),
+    db: Session = Depends(get_db)
+):
+    """
+    Directly extracts and persists the bundled Airtel Prepaid CAF sample.
+    Eliminates manual file picking for one-click testing and demonstration.
+    """
+    sample_path = BASE_DIR / "data" / "samples" / "airtel_caf_sample.jpg"
+    if not sample_path.exists():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Sample CAF image not found at {sample_path}"
+        )
+
+    repo = CAFRecordRepository(db)
+    # Check if already in DB and force is False
+    if not force:
+        existing = repo.get_by_barcode("APG5152347")
+        if existing and existing.raw_json:
+            try:
+                return AirtelCAFRecord.model_validate_json(existing.raw_json)
+            except Exception:
+                pass
+
+    try:
+        service = TelecomKYCService(session=db, parser=parser_instance)
+        domain_record, db_record = service.process_and_persist_caf(
+            image_path=sample_path,
+            confidence_threshold=confidence_threshold
+        )
+        return domain_record
+    except Exception as ex:
+        logger.error(f"Sample parsing failed: {ex}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to parse sample CAF: {str(ex)}"
         )
 
 
@@ -644,3 +696,79 @@ def stream_evidence_media(
 
     media_type = "image/jpeg" if file_path.suffix.lower() in [".jpg", ".jpeg"] else "image/png"
     return FileResponse(file_path, media_type=media_type)
+
+
+# =========================================================================
+# EXTERNAL REGULATORY INTEGRATIONS (UIDAI, DoT, India Post, Telecom BSS)
+# =========================================================================
+
+from enterprise_kyc_extractor.integrations.gateway import TelecomVerificationGateway
+
+verification_gateway = TelecomVerificationGateway()
+
+
+@app.post(
+    "/api/v1/kyc/verify-external/{record_id}",
+    tags=["External Regulatory Integrations"],
+    summary="Multi-Authority External Compliance Audit (UIDAI, DoT, India Post)"
+)
+def verify_external_regulatory_compliance(record_id: str, db: Session = Depends(get_db)):
+    """
+    Submits extracted subscriber data to UIDAI (Aadhaar demographic authentication),
+    DoT TAFCOP (multi-SIM fraud risk registry), and India Post (PIN jurisdiction validation).
+    """
+    repo = CAFRecordRepository(db)
+    record = repo.get_by_id(record_id)
+    if not record:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Record not found")
+
+    if not record.raw_json:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Record missing raw JSON model data")
+
+    try:
+        domain_record = AirtelCAFRecord.model_validate_json(record.raw_json)
+    except Exception as ex:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to deserialize domain model: {ex}")
+
+    result = verification_gateway.verify_kyc_compliance(domain_record)
+    return result
+
+
+@app.post(
+    "/api/v1/kyc/activate-sim/{record_id}",
+    tags=["External Regulatory Integrations"],
+    summary="Submit Verified CAF to Core Telecom BSS/OSS HLR Provisioning"
+)
+def activate_sim_network_provisioning(record_id: str, db: Session = Depends(get_db)):
+    """
+    Submits an AUTO_APPROVED CAF record to the Core Telecom BSS/OSS network gateway for SIM activation.
+    Guarantees idempotency to prevent duplicate activations.
+    """
+    repo = CAFRecordRepository(db)
+    record = repo.get_by_id(record_id)
+    if not record:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Record not found")
+
+    if not record.raw_json:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Record missing raw JSON model data")
+
+    try:
+        domain_record = AirtelCAFRecord.model_validate_json(record.raw_json)
+    except Exception as ex:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to deserialize domain model: {ex}")
+
+    result = verification_gateway.submit_sim_activation(domain_record)
+    return result
+
+
+@app.get(
+    "/api/v1/kyc/integrations/health",
+    tags=["External Regulatory Integrations"],
+    summary="Upstream Gateways Health & Circuit Breakers Telemetry"
+)
+def get_external_gateways_health():
+    """
+    Returns live circuit breaker states, failure counts, cooldown periods,
+    and connectivity health for UIDAI, DoT, India Post, and Telecom BSS gateways.
+    """
+    return verification_gateway.get_health_status()

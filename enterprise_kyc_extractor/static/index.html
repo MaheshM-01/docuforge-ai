@@ -377,11 +377,14 @@
             </div>
           </div>
 
-          <button class="btn btn-primary" onclick="loadSampleAirtelCAF()">
+          <button id="btn-parse-sample" class="btn btn-primary" onclick="loadSampleAirtelCAF()">
             ⚡ Parse Live Airtel CAF Sample
           </button>
-          <button class="btn btn-outline" onclick="fetchAnalyticsDashboard()">
-            📊 Refresh System Analytics
+          <button id="btn-verify-ext" class="btn btn-outline" style="border-color: rgba(59, 130, 246, 0.4); color: #60a5fa;" onclick="triggerExternalAudit()">
+            🔒 Multi-Authority Audit (UIDAI & DoT)
+          </button>
+          <button id="btn-activate-sim" class="btn btn-outline" style="border-color: rgba(16, 185, 129, 0.4); color: #34d399;" onclick="triggerSimActivation()">
+            📡 Core BSS/OSS Network Activation
           </button>
         </aside>
 
@@ -662,19 +665,87 @@
       }
     }
 
+    let currentRecordId = null;
+
     async function loadSampleAirtelCAF() {
+      const btn = document.getElementById('btn-parse-sample');
+      const origText = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.innerHTML = '⏳ Parsing Scanned Airtel CAF...';
+        btn.disabled = true;
+      }
+
       try {
-        const res = await fetch('/api/v1/kyc/records?page=1&page_size=1');
-        const data = await res.json();
-        if (data.items.length > 0) {
-          const detailRes = await fetch(`/api/v1/kyc/records/${data.items[0].id}`);
-          const record = await detailRes.json();
-          renderExtractedRecord(record);
-        } else {
-          alert("Please upload a file or run seeder.");
+        const threshold = document.getElementById('threshold-slider').value;
+        const res = await fetch(`/api/v1/kyc/parse-sample?confidence_threshold=${threshold}`, {
+          method: 'POST'
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const record = await res.json();
+        renderExtractedRecord(record);
+      } catch (err) {
+        console.warn("Direct parse-sample fallback to records query:", err);
+        try {
+          const recRes = await fetch('/api/v1/kyc/records?page=1&page_size=1');
+          const data = await recRes.json();
+          if (data.items && data.items.length > 0) {
+            const detailRes = await fetch(`/api/v1/kyc/records/${data.items[0].id}`);
+            const record = await detailRes.json();
+            renderExtractedRecord(record);
+          }
+        } catch (e) {
+          console.error("Secondary fallback error:", e);
         }
+      } finally {
+        if (btn) {
+          btn.innerHTML = origText || '⚡ Parse Live Airtel CAF Sample';
+          btn.disabled = false;
+        }
+      }
+    }
+
+    async function triggerExternalAudit() {
+      if (!currentRecordId) {
+        // Find first record id
+        const recRes = await fetch('/api/v1/kyc/records?page=1&page_size=1');
+        const data = await recRes.json();
+        if (data.items && data.items.length > 0) currentRecordId = data.items[0].id;
+      }
+      if (!currentRecordId) return alert("Please parse or select a record first.");
+
+      const btn = document.getElementById('btn-verify-ext');
+      if (btn) btn.innerHTML = '⏳ Querying UIDAI & DoT Gateways...';
+
+      try {
+        const res = await fetch(`/api/v1/kyc/verify-external/${currentRecordId}`, { method: 'POST' });
+        const audit = await res.json();
+        alert(`Multi-Authority Audit Completed!\n\nVerdict: ${audit.overall_compliance}\nUIDAI Status: ${audit.uidai_auth.auth_status} (${audit.uidai_auth.message})\nDoT Active SIMs: ${audit.dot_tafcop.active_connections_count}/9 (Fraud Risk: ${audit.dot_tafcop.fraud_risk_score})\nIndia Post: ${audit.india_post.district}, ${audit.india_post.state}`);
       } catch (e) {
-        console.error(e);
+        alert("External Audit Error: " + e.message);
+      } finally {
+        if (btn) btn.innerHTML = '🔒 Multi-Authority Audit (UIDAI & DoT)';
+      }
+    }
+
+    async function triggerSimActivation() {
+      if (!currentRecordId) {
+        const recRes = await fetch('/api/v1/kyc/records?page=1&page_size=1');
+        const data = await recRes.json();
+        if (data.items && data.items.length > 0) currentRecordId = data.items[0].id;
+      }
+      if (!currentRecordId) return alert("Please parse or select a record first.");
+
+      const btn = document.getElementById('btn-activate-sim');
+      if (btn) btn.innerHTML = '⏳ Submitting to HLR/HSS...';
+
+      try {
+        const res = await fetch(`/api/v1/kyc/activate-sim/${currentRecordId}`, { method: 'POST' });
+        const act = await res.json();
+        alert(`BSS/OSS Network Activation Status: ${act.provisioning_status}\n\nActivation ID: ${act.activation_id || 'N/A'}\nMSISDN: ${act.msisdn || 'N/A'}\nICCID: ${act.iccid || 'N/A'}\nCircle: ${act.network_circle || 'AP'}\nMessage: ${act.message}`);
+      } catch (e) {
+        alert("SIM Activation Error: " + e.message);
+      } finally {
+        if (btn) btn.innerHTML = '📡 Core BSS/OSS Network Activation';
       }
     }
 

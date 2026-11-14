@@ -86,7 +86,7 @@ class TelecomKYCValidator(IValidator):
         return True, "Valid Mobile Number"
 
     @classmethod
-    def validate_pin_code(cls, pin: str, expected_state: str) -> bool:
+    def validate_pin_code(cls, pin: str, expected_state: str = "Andhra Pradesh") -> bool:
         """Alias for validate_pin_code_state adhering to IValidator interface."""
         valid, _ = cls.validate_pin_code_state(pin, expected_state)
         return valid

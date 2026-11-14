@@ -104,6 +104,66 @@
         }
       }
     },
+    "/api/v1/kyc/parse-sample": {
+      "post": {
+        "tags": [
+          "KYC Extraction & Ingestion"
+        ],
+        "summary": "Parse Bundled Sample Airtel CAF",
+        "description": "Directly extracts and persists the bundled Airtel Prepaid CAF sample.\nEliminates manual file picking for one-click testing and demonstration.",
+        "operationId": "parse_sample_caf_api_v1_kyc_parse_sample_post",
+        "parameters": [
+          {
+            "name": "confidence_threshold",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "description": "Minimum confidence threshold",
+              "default": 0.85,
+              "title": "Confidence Threshold"
+            },
+            "description": "Minimum confidence threshold"
+          },
+          {
+            "name": "force",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Whether to re-extract even if record exists in database",
+              "default": false,
+              "title": "Force"
+            },
+            "description": "Whether to re-extract even if record exists in database"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AirtelCAFRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/kyc/records": {
       "get": {
         "tags": [
@@ -628,6 +688,108 @@
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/kyc/verify-external/{record_id}": {
+      "post": {
+        "tags": [
+          "External Regulatory Integrations"
+        ],
+        "summary": "Multi-Authority External Compliance Audit (UIDAI, DoT, India Post)",
+        "description": "Submits extracted subscriber data to UIDAI (Aadhaar demographic authentication),\nDoT TAFCOP (multi-SIM fraud risk registry), and India Post (PIN jurisdiction validation).",
+        "operationId": "verify_external_regulatory_compliance_api_v1_kyc_verify_external__record_id__post",
+        "parameters": [
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Record Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/kyc/activate-sim/{record_id}": {
+      "post": {
+        "tags": [
+          "External Regulatory Integrations"
+        ],
+        "summary": "Submit Verified CAF to Core Telecom BSS/OSS HLR Provisioning",
+        "description": "Submits an AUTO_APPROVED CAF record to the Core Telecom BSS/OSS network gateway for SIM activation.\nGuarantees idempotency to prevent duplicate activations.",
+        "operationId": "activate_sim_network_provisioning_api_v1_kyc_activate_sim__record_id__post",
+        "parameters": [
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Record Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/kyc/integrations/health": {
+      "get": {
+        "tags": [
+          "External Regulatory Integrations"
+        ],
+        "summary": "Upstream Gateways Health & Circuit Breakers Telemetry",
+        "description": "Returns live circuit breaker states, failure counts, cooldown periods,\nand connectivity health for UIDAI, DoT, India Post, and Telecom BSS gateways.",
+        "operationId": "get_external_gateways_health_api_v1_kyc_integrations_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
               }
             }
           }

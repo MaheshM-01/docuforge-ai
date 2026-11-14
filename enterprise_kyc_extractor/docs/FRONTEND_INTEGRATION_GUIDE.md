@@ -38,12 +38,16 @@ uvicorn enterprise_kyc_extractor.api:app --reload --host 0.0.0.0 --port 8000
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/v1/health` | Service health, DB connection, daily SLA capacity | System Status Badge |
 | `POST` | `/api/v1/kyc/extract` | Multipart upload scanned CAF -> OCR/NLP -> DB | Ingestion Dropzone / Upload Modal |
+| `POST` | `/api/v1/kyc/parse-sample` | Instantly extracts/loads bundled sample CAF without file prompt | Quick Demo / One-Click Test Bar |
 | `GET` | `/api/v1/kyc/records` | Paginated records list with search & decision filter | Records DataGrid / Explorer |
 | `GET` | `/api/v1/kyc/records/{id}` | Full record details with evidence crop paths & audit flags | Document Inspector & Detail View |
 | `POST` | `/api/v1/kyc/records/{id}/decision` | Manual override of record decision (`AUTO_APPROVED`/`REJECTED`) | Supervisor Audit Actions |
 | `DELETE` | `/api/v1/kyc/records/{id}` | Permanently delete record (cascading) | Record Action Menu |
 | `GET` | `/api/v1/kyc/review-queue` | Unresolved flagged review queue items | HITL Manual Review Console |
 | `POST` | `/api/v1/kyc/review-queue/{id}/resolve` | Submit operator correction for a single flagged field | Field Correction Modal |
+| `POST` | `/api/v1/kyc/verify-external/{id}` | Multi-authority external compliance audit (UIDAI, DoT, India Post) | Compliance & Audit Card |
+| `POST` | `/api/v1/kyc/activate-sim/{id}` | Submit verified record to Telecom HLR/HSS Provisioning | Network Activation Button |
+| `GET` | `/api/v1/kyc/integrations/health` | Upstream Circuit Breakers & gateway telemetry | Integrations Telemetry Dashboard |
 | `GET` | `/api/v1/kyc/batches` | List batch jobs with throughput & ETA | Batch Manager |
 | `GET` | `/api/v1/kyc/batches/{batch_id}` | Real-time batch progress & 30k SLA capacity | Batch Progress Bar / Metrics |
 | `GET` | `/api/v1/kyc/analytics/dashboard` | Aggregated KPIs (auto-approval %, latency, accuracy matrix) | Executive Dashboard Cards |
