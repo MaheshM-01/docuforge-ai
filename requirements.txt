@@ -1,25 +1,30 @@
 # DocuForge AI — Production Dependencies
 fastapi>=0.115.0
 uvicorn[standard]>=0.30.0
+gunicorn>=22.0.0
 pydantic>=2.8.0
 pydantic-settings>=2.4.0
 python-multipart>=0.0.9
 
-# Document Processing & Computer Vision
-PyMuPDF>=1.24.0
+# Database & Migrations
+sqlalchemy>=2.0.30
+alembic>=1.13.0
+psycopg2-binary>=2.9.9
+
+# Document Processing, Vision & OCR
 opencv-python-headless>=4.10.0
 pillow>=10.4.0
-pdfplumber>=0.11.0
 numpy>=1.26.0
+pytesseract>=0.3.10
+pyzbar>=0.1.9
+PyMuPDF>=1.24.0
+pdfplumber>=0.11.0
 pandas>=2.2.0
 
-# OCR & Machine Learning
-paddlepaddle>=2.6.0
-paddleocr>=2.7.3
-
-# Utilities & Evaluation
+# Testing & Utilities
 python-dotenv>=1.0.0
-jiwer>=3.0.4
 requests>=2.32.0
-pytest>=8.3.0
 httpx>=0.27.0
+pytest>=8.3.0
+pytest-asyncio>=0.23.0
+jiwer>=3.0.4

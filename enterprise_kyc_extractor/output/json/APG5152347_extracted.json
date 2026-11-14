@@ -271,6 +271,6 @@
     "retailer_stamp_detected": true,
     "audit_flags": []
   },
-  "extraction_timestamp": "2026-11-14T12:12:51.580614",
-  "processing_time_ms": 6179.56
+  "extraction_timestamp": "2026-11-14T12:25:52.457101",
+  "processing_time_ms": 3578.21
 }
