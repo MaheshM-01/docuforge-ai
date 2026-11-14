@@ -14,7 +14,7 @@ from typing import Optional
 from fastapi import FastAPI, Depends, UploadFile, File, Query, Path as FPath, HTTPException, status, Request, params
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from sqlalchemy.orm import Session
 
 from enterprise_kyc_extractor.database.connection import get_db, init_db
@@ -382,6 +382,29 @@ def get_record_detail(record_id: str, db: Session = Depends(get_db)):
         },
         "review_items_count": len(record.review_items) if record.review_items else 0,
     }
+
+
+@app.get(
+    "/api/v1/kyc/records/{record_id}/export-json",
+    tags=["Records Explorer"],
+    summary="Export and Download Extracted Document JSON"
+)
+def export_record_json(record_id: str, db: Session = Depends(get_db)):
+    """Downloads the full, validated extraction JSON document for a processed CAF record."""
+    repo = CAFRecordRepository(db)
+    record = repo.get_by_id(record_id)
+    if not record:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Record not found")
+
+    barcode = record.serial_barcode or record.id
+    filename = f"{barcode}_extracted.json"
+    content = record.raw_json or "{}"
+
+    return Response(
+        content=content,
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'}
+    )
 
 
 @app.post(

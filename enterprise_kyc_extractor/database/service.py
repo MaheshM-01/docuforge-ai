@@ -49,4 +49,16 @@ class TelecomKYCService:
             image_path=str(image_path)
         )
 
+        # Persist structured output JSON to output/json directory
+        base_dir = Path(__file__).resolve().parent.parent
+        output_json_dir = base_dir / "output" / "json"
+        output_json_dir.mkdir(parents=True, exist_ok=True)
+        barcode = (domain_record.identifiers.serial_barcode if domain_record.identifiers else None) or "DOC"
+        out_json_path = output_json_dir / f"{barcode}_extracted.json"
+        try:
+            with open(out_json_path, "w", encoding="utf-8") as jf:
+                jf.write(domain_record.model_dump_json(indent=2))
+        except Exception as e:
+            pass
+
         return domain_record, db_record

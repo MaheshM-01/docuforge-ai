@@ -385,6 +385,9 @@
           <button id="btn-parse-sample" class="btn btn-primary" onclick="loadSampleAirtelCAF()">
             ⚡ Parse Live Airtel CAF Sample
           </button>
+          <button id="btn-download-json" class="btn btn-outline" style="border-color: rgba(168, 85, 247, 0.4); color: #c084fc;" onclick="downloadExtractedJSON()">
+            📥 Download Extracted JSON
+          </button>
           <button id="btn-reset" class="btn btn-outline" style="border-color: rgba(148, 163, 184, 0.3); color: #94a3b8;" onclick="resetToEmptyState()">
             🔄 Clear / New Document
           </button>
@@ -682,6 +685,21 @@
     }
 
     let currentRecordId = null;
+    let lastExtractedRecord = null;
+
+    function downloadExtractedJSON() {
+      if (!lastExtractedRecord) {
+        return alert("Please upload or parse a document first before exporting JSON.");
+      }
+      const barcode = (lastExtractedRecord.identifiers && lastExtractedRecord.identifiers.serial_barcode) || 'extracted';
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(lastExtractedRecord, null, 2));
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.setAttribute("href", dataStr);
+      downloadAnchor.setAttribute("download", `${barcode}_extracted.json`);
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+    }
 
     async function loadSampleAirtelCAF() {
       const btn = document.getElementById('btn-parse-sample');
@@ -766,6 +784,7 @@
     }
 
     function renderExtractedRecord(rec) {
+      lastExtractedRecord = rec;
       if (rec.id) currentRecordId = rec.id;
       document.getElementById('decision-text').innerText = rec.decision;
       const isApproved = rec.decision === 'AUTO_APPROVED';
@@ -922,6 +941,7 @@
 
     function resetToEmptyState() {
       currentRecordId = null;
+      lastExtractedRecord = null;
       const banner = document.getElementById('decision-banner');
       banner.className = 'decision-banner decision-ready';
       document.getElementById('decision-text').innerText = 'READY FOR INGESTION';

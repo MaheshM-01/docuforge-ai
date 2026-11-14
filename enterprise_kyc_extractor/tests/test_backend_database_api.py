@@ -429,3 +429,12 @@ def test_route_extract_and_persist_caf(test_db):
     assert record is not None
     assert record.identifiers.serial_barcode == "APG5152347"
     assert "VADDADI" in record.subscriber.full_name
+
+
+def test_route_export_record_json(test_db):
+    """Test export_record_json route."""
+    from enterprise_kyc_extractor.api import export_record_json
+    rec = seed_test_record(test_db, barcode="JSON-EXP-001")
+    resp = export_record_json(record_id=rec.id, db=test_db)
+    assert resp.media_type == "application/json"
+    assert "JSON-EXP-001" in resp.headers["Content-Disposition"]
