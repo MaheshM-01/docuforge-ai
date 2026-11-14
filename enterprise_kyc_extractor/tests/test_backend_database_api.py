@@ -401,3 +401,31 @@ def test_route_delete_record(test_db):
     del_res = delete_record(record_id=rec.id, db=test_db)
     assert del_res["success"] is True
     assert del_res["record_id"] == rec.id
+
+
+def test_route_extract_and_persist_caf(test_db):
+    """Test extract_and_persist_caf route directly with UploadFile."""
+    from enterprise_kyc_extractor.api import extract_and_persist_caf
+    from starlette.datastructures import UploadFile as StarletteUploadFile
+    import io
+
+    sample_img_path = Path("data/samples/airtel_caf_sample.jpg")
+    if not sample_img_path.exists():
+        pytest.skip("Sample image not found")
+
+    with open(sample_img_path, "rb") as f:
+        content = f.read()
+
+    upload_file = StarletteUploadFile(
+        file=io.BytesIO(content),
+        filename="test_upload_caf.jpg",
+    )
+
+    record = extract_and_persist_caf(
+        file=upload_file,
+        confidence_threshold=0.85,
+        db=test_db
+    )
+    assert record is not None
+    assert record.identifiers.serial_barcode == "APG5152347"
+    assert "VADDADI" in record.subscriber.full_name
