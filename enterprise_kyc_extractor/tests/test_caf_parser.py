@@ -87,22 +87,22 @@ def test_address_nlp_decomposition():
 def test_bilingual_script_detector():
     bilingual_text = "bharti airtel limited భారతి ఎయిర్‌టెల్ లిమిటెడ్"
     scripts = BilingualScriptDetector.detect_scripts(bilingual_text)
-    assert "Latin (English)" in scripts
+    assert "English" in scripts
     assert any("Telugu" in s for s in scripts)
 
     # Test Tamil circle
     tam_scripts = BilingualScriptDetector.detect_scripts("Airtel பாரதி ஏர்டெல்")
-    assert "Latin (English)" in tam_scripts
+    assert "English" in tam_scripts
     assert any("Tamil" in s for s in tam_scripts)
 
     # Test Hindi circle
     hin_scripts = BilingualScriptDetector.detect_scripts("Airtel भारती एयरटेल")
-    assert "Latin (English)" in hin_scripts
+    assert "English" in hin_scripts
     assert any("Devanagari" in s for s in hin_scripts)
 
     # Test Kannada circle
     kan_scripts = BilingualScriptDetector.detect_scripts("Airtel ಭಾರ್ತಿ ಏರ್‌ಟೆಲ್")
-    assert "Latin (English)" in kan_scripts
+    assert "English" in kan_scripts
     assert any("Kannada" in s for s in kan_scripts)
 
 

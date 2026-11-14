@@ -23,7 +23,7 @@
       "postal_pincode": "530001"
     },
     "detected_scripts": [
-      "Latin (English)",
+      "English",
       "Telugu (తెలుగు)"
     ],
     "phonetic_location_canonical": "VISAKHAPATNAM",
@@ -74,7 +74,7 @@
       }
     },
     "script_coverage_breakdown": {
-      "Latin (English)": 68.12,
+      "English": 68.12,
       "Telugu (తెలుగు)": 31.88
     }
   },
@@ -271,6 +271,6 @@
     "retailer_stamp_detected": true,
     "audit_flags": []
   },
-  "extraction_timestamp": "2026-11-14T16:28:14.965409",
-  "processing_time_ms": 3006.05
+  "extraction_timestamp": "2026-11-14T17:07:25.086341",
+  "processing_time_ms": 2812.71
 }

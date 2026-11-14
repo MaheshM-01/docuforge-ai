@@ -90,6 +90,6 @@ def test_script_coverage_percentages():
     text = "భారతి ఎయిర్‌టెల్ లిమిటెడ్ Bharti Airtel Limited"
     coverage = BilingualScriptDetector.compute_script_coverage(text)
     assert "Telugu (తెలుగు)" in coverage
-    assert "Latin (English)" in coverage
+    assert "English" in coverage
     assert coverage["Telugu (తెలుగు)"] > 0.0
-    assert coverage["Latin (English)"] > 0.0
+    assert coverage["English"] > 0.0

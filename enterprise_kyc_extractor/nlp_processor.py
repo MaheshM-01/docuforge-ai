@@ -290,7 +290,7 @@ class BilingualScriptDetector:
     """
 
     UNICODE_RANGES = {
-        "Latin (English)": ((0x0041, 0x005A), (0x0061, 0x007A)),
+        "English": ((0x0041, 0x005A), (0x0061, 0x007A)),
         "Telugu (తెలుగు)": ((0x0C00, 0x0C7F),),
         "Devanagari (Hindi/Marathi)": ((0x0900, 0x097F),),
         "Tamil (தமிழ்)": ((0x0B80, 0x0BFF),),
@@ -312,7 +312,7 @@ class BilingualScriptDetector:
                 for r_start, r_end in ranges:
                     if r_start <= code <= r_end:
                         detected.add(script_name)
-        return sorted(list(detected)) if detected else ["Latin (English)"]
+        return sorted(list(detected)) if detected else ["English"]
 
     @classmethod
     def compute_script_coverage(cls, text: str) -> Dict[str, float]:
@@ -334,7 +334,7 @@ class BilingualScriptDetector:
                     break
 
         if total_valid == 0:
-            return {"Latin (English)": 100.0}
+            return {"English": 100.0}
 
         return {
             script: round((cnt / total_valid) * 100.0, 2)
