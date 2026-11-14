@@ -41,6 +41,12 @@ def seed_database(force: bool = False) -> None:
             logger.info(f"Database already contains {existing_records} records. Skipping seed.")
             return
 
+        if force:
+            logger.info("Force seed requested: purging existing tables...")
+            session.query(BatchJobDB).delete()
+            session.query(CAFRecordDB).delete()
+            session.commit()
+
         base_dir = Path(__file__).resolve().parent.parent
         sample_img = base_dir / "data" / "samples" / "airtel_caf_sample.jpg"
 
@@ -256,11 +262,11 @@ def seed_database(force: bool = False) -> None:
             name_signature_match_verdict="STRONG_MATCH",
             phonetic_location_canonical="VISAKHAPATNAM",
             address_parsed_components=json.dumps({"city": "Visakhapatnam", "pin": "530026"}),
-            detected_scripts=json.dumps(["LATIN", "TELUGU"]),
+            detected_scripts=json.dumps(["ENGLISH", "TELUGU"]),
             named_entities_tagged=json.dumps({"PERSON": ["RAMESH KUMAR"], "GPE": ["Visakhapatnam"]}),
             phonetic_matching_analysis=json.dumps({"soundex_match": True}),
             cross_entity_consistency=json.dumps({"verdict": "CONSISTENT"}),
-            script_coverage_breakdown=json.dumps({"LATIN": 0.90, "TELUGU": 0.10}),
+            script_coverage_breakdown=json.dumps({"ENGLISH": 0.90, "TELUGU": 0.10}),
         )
 
         # Flagged items in HITL Queue

@@ -107,7 +107,11 @@ def root_index():
     """Serves the interactive web console or provides API directory."""
     index_file = STATIC_DIR / "index.html"
     if index_file.exists():
-        return FileResponse(index_file)
+        response = FileResponse(index_file)
+        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+        return response
     return {
         "service": "DocuForge Enterprise Telecom KYC Engine",
         "version": "2.0.0",
