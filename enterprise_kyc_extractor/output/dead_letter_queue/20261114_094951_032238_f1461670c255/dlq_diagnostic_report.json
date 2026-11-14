@@ -1,0 +1,13 @@
+{
+  "quarantine_timestamp_utc": "2026-11-14T09:49:51.038307",
+  "original_file_path": "C:\\-----Raven-----\\ai doc intelligence\\docuforge-ai\\enterprise_kyc_extractor\\data\\samples\\airtel_caf_sample.jpg",
+  "file_name": "airtel_caf_sample.jpg",
+  "sha256": "f1461670c25505db62cc31859d844b815dcb7b7849831aedd2ff2e2c5ca16dd5",
+  "file_size_bytes": 316833,
+  "error_type": "TypeError",
+  "error_message": "Can't instantiate abstract class TelecomKYCValidator with abstract methods validate_aadhaar_verhoeff, validate_pin_code",
+  "stack_trace": "Traceback (most recent call last):\n  File \"C:\\-----Raven-----\\ai doc intelligence\\docuforge-ai\\enterprise_kyc_extractor\\batch\\worker_pool.py\", line 53, in _process_single_document_worker\n    parser = AirtelCAFParser(evidence_dir=evidence_dir, default_threshold=threshold)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\-----Raven-----\\ai doc intelligence\\docuforge-ai\\enterprise_kyc_extractor\\parser.py\", line 74, in __init__\n    self.validator = validator or TelecomKYCValidator()\n                                  ^^^^^^^^^^^^^^^^^^^^^\nTypeError: Can't instantiate abstract class TelecomKYCValidator with abstract methods validate_aadhaar_verhoeff, validate_pin_code\n",
+  "quarantined_file": "C:\\-----Raven-----\\ai doc intelligence\\docuforge-ai\\enterprise_kyc_extractor\\output\\dead_letter_queue\\20261114_094951_032238_f1461670c255\\airtel_caf_sample.jpg",
+  "context": {},
+  "resolution_guidance": "Verify scanner resolution, check for file truncation or unsupported image compression."
+}

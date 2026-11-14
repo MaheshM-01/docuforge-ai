@@ -7,8 +7,12 @@ from typing import Tuple
 import cv2
 import numpy as np
 
+from enterprise_kyc_extractor.core.interfaces import IOMRDetector
 
-class OMRCheckboxDetector:
+
+class OMRCheckboxDetector(IOMRDetector):
+    """Concrete implementation of IOMRDetector for telecom subscriber status & gender checkboxes."""
+
     @classmethod
     def evaluate_checkbox(
         cls,
@@ -22,7 +26,7 @@ class OMRCheckboxDetector:
         Args:
             roi: Checkbox image patch.
             checked_threshold: Minimum ink density to qualify as checked.
-            border_crop_pct: Percentage to crop off outer checkbox border to avoid false positives from the box line itself.
+            border_crop_pct: Percentage to crop off outer checkbox border to avoid false positives.
         """
         if roi is None or roi.size == 0:
             return False, 0.0
@@ -60,7 +64,6 @@ class OMRCheckboxDetector:
         has_significant_stroke = any(cv2.contourArea(c) > (total_pixels * 0.03) for c in contours)
 
         is_checked = (density >= checked_threshold) or (has_significant_stroke and density >= 0.08)
-        confidence = min(1.0, max(0.5, density / 0.35)) if is_checked else max(0.5, 1.0 - (density / checked_threshold))
+        confidence = min(1.0, 0.80 + (density * 1.5)) if is_checked else max(0.0, 1.0 - (density * 2.0))
 
-        return is_checked, round(confidence, 4)
-
+        return bool(is_checked), float(round(confidence, 4))

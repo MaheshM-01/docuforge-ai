@@ -1,0 +1,13 @@
+{
+  "quarantine_timestamp_utc": "2026-11-14T09:55:52.158276",
+  "original_file_path": "C:\\-----Raven-----\\ai doc intelligence\\docuforge-ai\\enterprise_kyc_extractor\\data\\samples\\airtel_caf_sample.jpg",
+  "file_name": "airtel_caf_sample.jpg",
+  "sha256": "f1461670c25505db62cc31859d844b815dcb7b7849831aedd2ff2e2c5ca16dd5",
+  "file_size_bytes": 316833,
+  "error_type": "NameError",
+  "error_message": "name 'self' is not defined",
+  "stack_trace": "Traceback (most recent call last):\n  File \"C:\\-----Raven-----\\ai doc intelligence\\docuforge-ai\\enterprise_kyc_extractor\\batch\\worker_pool.py\", line 54, in _process_single_document_worker\n    record = parser.parse(file_path, confidence_threshold=threshold)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\-----Raven-----\\ai doc intelligence\\docuforge-ai\\enterprise_kyc_extractor\\parser.py\", line 136, in parse\n    rec_aadhaar, aadhaar_conf = self.cell_extractor.recognize_digits(aadhaar_cells, 12)\n                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\-----Raven-----\\ai doc intelligence\\docuforge-ai\\enterprise_kyc_extractor\\comb_extractor.py\", line 82, in recognize_digits\n    if not self.cell_has_content(cell):\n           ^^^^\nNameError: name 'self' is not defined\n",
+  "quarantined_file": "C:\\-----Raven-----\\ai doc intelligence\\docuforge-ai\\enterprise_kyc_extractor\\output\\dead_letter_queue\\20261114_095552_110838_f1461670c255\\airtel_caf_sample.jpg",
+  "context": {},
+  "resolution_guidance": "Verify scanner resolution, check for file truncation or unsupported image compression."
+}

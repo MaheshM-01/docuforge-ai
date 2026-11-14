@@ -15,7 +15,10 @@ from enterprise_kyc_extractor.models import (
 )
 
 
-class TelecomKYCValidator:
+from enterprise_kyc_extractor.core.interfaces import IValidator
+
+
+class TelecomKYCValidator(IValidator):
     # Verhoeff algorithm multiplication table d
     _VERHOEFF_D = (
         (0, 1, 2, 3, 4, 5, 6, 7, 8, 9),
@@ -41,6 +44,11 @@ class TelecomKYCValidator:
         (2, 7, 9, 3, 8, 0, 6, 4, 1, 5),
         (7, 0, 4, 6, 9, 1, 3, 2, 5, 8)
     )
+
+    @classmethod
+    def validate_aadhaar_verhoeff(cls, aadhaar: str) -> bool:
+        """Alias for validate_verhoeff adhering to IValidator interface."""
+        return cls.validate_verhoeff(aadhaar)
 
     @classmethod
     def validate_verhoeff(cls, number_str: str) -> bool:
@@ -76,6 +84,12 @@ class TelecomKYCValidator:
             return False, f"Invalid mobile prefix '{clean[0]}' (must start with 6, 7, 8, or 9)"
 
         return True, "Valid Mobile Number"
+
+    @classmethod
+    def validate_pin_code(cls, pin: str, expected_state: str) -> bool:
+        """Alias for validate_pin_code_state adhering to IValidator interface."""
+        valid, _ = cls.validate_pin_code_state(pin, expected_state)
+        return valid
 
     @classmethod
     def validate_pin_code_state(cls, pin: str, state: str) -> Tuple[bool, str]:

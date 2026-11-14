@@ -35,3 +35,4 @@ def test_standalone_output_directories_exist():
     assert (base_dir / "output" / "json").exists()
     assert (base_dir / "results").exists()
     assert (base_dir / "uploads").exists()
+

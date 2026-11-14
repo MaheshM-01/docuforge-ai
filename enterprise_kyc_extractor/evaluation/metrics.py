@@ -37,3 +37,4 @@ def field_match_score(reference: str, hypothesis: str) -> float:
     """Computes 1.0 - CER as an accuracy score between 0.0 and 1.0."""
     cer = character_error_rate(reference, hypothesis)
     return max(0.0, 1.0 - cer)
+

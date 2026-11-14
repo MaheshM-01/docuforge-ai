@@ -43,3 +43,4 @@ SUPPORTED_LOCAL_MODELS = {
 def get_model_spec(model_name: str) -> Dict[str, Any]:
     """Returns local model execution specification."""
     return SUPPORTED_LOCAL_MODELS.get(model_name, {})
+

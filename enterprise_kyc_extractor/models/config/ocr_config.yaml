@@ -29,3 +29,4 @@ engines:
     bilingual_scripts:
       - "Latin (U+0020 - U+007F)"
       - "Telugu (U+0C00 - U+0C7F)"
+

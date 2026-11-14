@@ -1,0 +1,38 @@
+{
+  "batch_id": "batch_20261114_095725",
+  "start_time_utc": "2026-11-14T09:57:25.273354",
+  "end_time_utc": "2026-11-14T09:57:40.662888",
+  "total_files": 1,
+  "processed_count": 1,
+  "auto_approved_count": 1,
+  "manual_review_count": 0,
+  "failed_dlq_count": 0,
+  "auto_approval_rate_pct": 100.0,
+  "manual_review_rate_pct": 0.0,
+  "failure_rate_pct": 0.0,
+  "total_duration_seconds": 15.39,
+  "throughput_docs_per_second": 0.06,
+  "latency_metrics_ms": {
+    "mean": 8920.91,
+    "median": 8920.91,
+    "min": 8920.91,
+    "max": 8920.91,
+    "p95": 8920.91
+  },
+  "memory_peak_mb": 82.41,
+  "sla_evaluation": {
+    "30k_daily_target_supported": false,
+    "projected_time_for_30k_hours": 128.249
+  },
+  "results_sample": [
+    {
+      "file": "airtel_caf_sample.jpg",
+      "status": "SUCCESS",
+      "decision": "AUTO_APPROVED",
+      "overall_confidence": 0.9667,
+      "serial_barcode": "APG5152347",
+      "latency_ms": 8920.910899993032,
+      "is_auto_approved": true
+    }
+  ]
+}

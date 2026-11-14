@@ -119,6 +119,9 @@ class AddressNLPParser:
         }
 
 
+from enterprise_kyc_extractor.core.interfaces import INLPIntelligence
+
+
 class BilingualScriptDetector:
     """
     Detects presence of regional Indian language scripts (Telugu, Hindi, Tamil) alongside English.
@@ -143,3 +146,28 @@ class BilingualScriptDetector:
                 detected.add("Tamil (தமிழ்)")
 
         return sorted(list(detected)) if detected else ["Latin (English)"]
+
+
+class NLPIntelligenceService(INLPIntelligence):
+    """Unified service implementing INLPIntelligence interface for production telecom processing."""
+
+    def verify_name_signature_consistency(
+        self,
+        full_name: str,
+        signature_tokens: List[str]
+    ) -> Tuple[float, str]:
+        sig_str = " ".join(signature_tokens)
+        return IndianNameSignatureNLPMatcher.compute_similarity(full_name, sig_str)
+
+    def parse_indian_address(self, raw_address: str) -> Dict[str, str]:
+        parts = [p.strip() for p in raw_address.split(",") if p.strip()]
+        house = parts[0] if len(parts) > 0 else ""
+        street = parts[1] if len(parts) > 1 else ""
+        locality = parts[2] if len(parts) > 2 else ""
+        city = parts[3] if len(parts) > 3 else ""
+        state = parts[4] if len(parts) > 4 else "Andhra Pradesh"
+        pin = parts[5] if len(parts) > 5 else "530001"
+        return AddressNLPParser.decompose_address(house, street, locality, city, state, pin)
+
+    def detect_scripts(self, text: str) -> List[str]:
+        return BilingualScriptDetector.detect_scripts(text)
