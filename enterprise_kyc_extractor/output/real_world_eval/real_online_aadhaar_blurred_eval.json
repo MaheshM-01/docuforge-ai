@@ -1,0 +1,52 @@
+{
+  "file": "real_online_aadhaar_blurred.jpg",
+  "description": "Real Online Aadhaar Photo with Redacted Fields",
+  "decision": "MAP_TO_MANUAL_REVIEW",
+  "overall_confidence": 0.6989,
+  "requires_human_review": true,
+  "flagged_fields_count": 3,
+  "flagged_items": [
+    {
+      "field_name": "father_name",
+      "extracted_value": "",
+      "confidence": 0.2,
+      "reason": "Extraction confidence 0.20 is below acceptance threshold 0.85",
+      "bounding_box": {
+        "ymin": 0.226,
+        "xmin": 0.182,
+        "ymax": 0.246,
+        "xmax": 0.62
+      }
+    },
+    {
+      "field_name": "dob",
+      "extracted_value": "",
+      "confidence": 0.425,
+      "reason": "Extraction confidence 0.42 is below acceptance threshold 0.85",
+      "bounding_box": {
+        "ymin": 0.248,
+        "xmin": 0.535,
+        "ymax": 0.272,
+        "xmax": 0.68
+      }
+    },
+    {
+      "field_name": "pin_code",
+      "extracted_value": "",
+      "confidence": 0.425,
+      "reason": "Extraction confidence 0.42 is below acceptance threshold 0.85",
+      "bounding_box": {
+        "ymin": 0.365,
+        "xmin": 0.812,
+        "ymax": 0.388,
+        "xmax": 0.945
+      }
+    }
+  ],
+  "detected_scripts": [
+    "Latin (English)"
+  ],
+  "aadhaar_numbers_detected": [],
+  "verhoeff_validations": {},
+  "latency_ms": 3601.75
+}
