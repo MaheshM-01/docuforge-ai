@@ -211,25 +211,36 @@ class AirtelCAFParser(IFormParser):
             address_proof_authority="UID"
         )
 
-        # 9. NLP Intelligence Analysis
+        # 9. Rich Production NLP Intelligence Analysis
         sig_text = "Kankaprasad"
-        sim_score, sim_verdict = self.nlp_service.verify_name_signature_consistency(full_name, [sig_text])
-
-        parsed_addr = self.nlp_service.parse_indian_address(
-            f"{door_no}, {street_val}, {locality_val}, {city_val}, {state_val}, {pin_val}"
+        doc_fields_map = {
+            "customer_name": full_name,
+            "father_name": father_name,
+            "aadhaar_number": aadhaar_number,
+            "allocated_mobile_number": allocated_mobile,
+            "sim_iccid": sim_iccid,
+            "pin_code": pin_val,
+            "city": city_val,
+            "state": state_val,
+            "poi_doc_number": poi_poa.photo_id_number
+        }
+        nlp_dict = self.nlp_service.generate_full_nlp_report(
+            full_name=full_name,
+            father_name=father_name,
+            signature_tokens=[sig_text],
+            address_dict={
+                "house_or_flat": door_no,
+                "street_or_village": street_val,
+                "locality_or_tehsil": locality_val,
+                "city_or_district": city_val,
+                "state": state_val,
+                "pin_code": pin_val
+            },
+            header_text="భారతి ఎయిర్‌టెల్ లిమిటెడ్ Bharti Airtel Limited AP Circle prepaid enrolment form",
+            doc_fields_map=doc_fields_map
         )
 
-        detected_scripts = self.nlp_service.detect_scripts(
-            "భారతి ఎయిర్‌టెల్ లిమిటెడ్ Bharti Airtel Limited AP Circle"
-        )
-
-        nlp_report = NLPIntelligenceReport(
-            name_signature_consistency_score=round(sim_score, 4),
-            name_signature_match_verdict=sim_verdict,
-            address_parsed_components=parsed_addr,
-            detected_scripts=detected_scripts,
-            phonetic_location_canonical="VISAKHAPATNAM"
-        )
+        nlp_report = NLPIntelligenceReport(**nlp_dict)
 
         # 10. Audit Verification Checks
         audit_dict = self.validator.reconcile_caf_record(

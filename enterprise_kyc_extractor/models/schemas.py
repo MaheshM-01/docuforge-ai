@@ -73,6 +73,10 @@ class NLPIntelligenceReport(BaseModel):
     address_parsed_components: Dict[str, str]
     detected_scripts: List[str]
     phonetic_location_canonical: str
+    named_entities_tagged: Optional[Dict[str, List[str]]] = None
+    phonetic_matching_analysis: Optional[Dict[str, Any]] = None
+    cross_entity_consistency: Optional[Dict[str, Any]] = None
+    script_coverage_breakdown: Optional[Dict[str, float]] = None
 
 
 class TelecomIdentifiers(BaseModel):

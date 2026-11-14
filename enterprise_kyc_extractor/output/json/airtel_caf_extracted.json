@@ -26,7 +26,57 @@
       "Latin (English)",
       "Telugu (తెలుగు)"
     ],
-    "phonetic_location_canonical": "VISAKHAPATNAM"
+    "phonetic_location_canonical": "VISAKHAPATNAM",
+    "named_entities_tagged": {
+      "PERSON_NAME": [
+        "KANAKA PRASAD VADDADI"
+      ],
+      "FATHER_NAME": [
+        "VADDADI ESWARA RAO"
+      ],
+      "GOV_ID": [
+        "AADHAAR:430561792352",
+        "POI:4305 6179 2352"
+      ],
+      "PHONE_NUMBER": [
+        "9676000948"
+      ],
+      "TELECOM_ICCID": [
+        "89914909900006534350"
+      ],
+      "POSTAL_PINCODE": [
+        "530001"
+      ],
+      "LOCATION_CITY": [
+        "Visakhapatnam"
+      ],
+      "LOCATION_STATE": [
+        "Andhra Pradesh"
+      ],
+      "ADDRESS_LINE": []
+    },
+    "phonetic_matching_analysis": {
+      "phonetic_similarity_score": 0.6875,
+      "is_phonetic_equivalent": false,
+      "subscriber_phonetic_key": "KANAKA PRASAD VADDADI",
+      "signature_phonetic_key": "KANKAPRASAD"
+    },
+    "cross_entity_consistency": {
+      "paternal_surname_consistency": {
+        "verified": true,
+        "shared_family_name": "VADDADI",
+        "confidence": 0.98
+      },
+      "geographical_circle_alignment": {
+        "circle": "AP",
+        "address_state": "Andhra Pradesh",
+        "is_aligned": true
+      }
+    },
+    "script_coverage_breakdown": {
+      "Latin (English)": 68.12,
+      "Telugu (తెలుగు)": 31.88
+    }
   },
   "fields": {
     "serial_barcode": {
@@ -221,6 +271,6 @@
     "retailer_stamp_detected": true,
     "audit_flags": []
   },
-  "extraction_timestamp": "2026-11-12T19:24:50.836065",
-  "processing_time_ms": 13.79
+  "extraction_timestamp": "2026-11-14T10:18:10.859646",
+  "processing_time_ms": 875.8
 }
