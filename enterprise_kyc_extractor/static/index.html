@@ -181,6 +181,11 @@
       border: 1px solid rgba(245, 158, 11, 0.35);
       color: #fbbf24;
     }
+    .decision-ready {
+      background: rgba(59, 130, 246, 0.10);
+      border: 1px solid rgba(59, 130, 246, 0.30);
+      color: #93c5fd;
+    }
 
     .kpi-row {
       display: grid;
@@ -380,6 +385,9 @@
           <button id="btn-parse-sample" class="btn btn-primary" onclick="loadSampleAirtelCAF()">
             ⚡ Parse Live Airtel CAF Sample
           </button>
+          <button id="btn-reset" class="btn btn-outline" style="border-color: rgba(148, 163, 184, 0.3); color: #94a3b8;" onclick="resetToEmptyState()">
+            🔄 Clear / New Document
+          </button>
           <button id="btn-verify-ext" class="btn btn-outline" style="border-color: rgba(59, 130, 246, 0.4); color: #60a5fa;" onclick="triggerExternalAudit()">
             🔒 Multi-Authority Audit (UIDAI & DoT)
           </button>
@@ -390,33 +398,33 @@
 
         <!-- Live Extraction Results Panel -->
         <main>
-          <div id="decision-banner" class="decision-banner decision-approved">
+          <div id="decision-banner" class="decision-banner decision-ready">
             <div>
               <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;">Extraction Verdict</div>
-              <div id="decision-text" style="font-size: 18px; font-weight: 800;">AUTO_APPROVED</div>
+              <div id="decision-text" style="font-size: 18px; font-weight: 800;">READY FOR INGESTION</div>
             </div>
             <div style="text-align: right;">
               <div style="font-size: 11px; text-transform: uppercase;">Overall Confidence</div>
-              <div id="overall-confidence" style="font-size: 18px; font-weight: 800; font-family: var(--font-mono);">96.67%</div>
+              <div id="overall-confidence" style="font-size: 18px; font-weight: 800; font-family: var(--font-mono);">--%</div>
             </div>
           </div>
 
           <div class="kpi-row">
             <div class="kpi-card">
               <div class="kpi-title">Processing Latency</div>
-              <div class="kpi-value" id="kpi-latency" style="color: #60a5fa;">190.5 ms</div>
+              <div class="kpi-value" id="kpi-latency" style="color: #60a5fa;">-- ms</div>
             </div>
             <div class="kpi-card">
               <div class="kpi-title">Aadhaar Verhoeff</div>
-              <div class="kpi-value" id="kpi-verhoeff" style="color: #34d399;">PASSED (D5)</div>
+              <div class="kpi-value" id="kpi-verhoeff" style="color: #94a3b8;">Awaiting Document</div>
             </div>
             <div class="kpi-card">
               <div class="kpi-title">SIM ICCID Status</div>
-              <div class="kpi-value" id="kpi-iccid" style="color: #34d399;">VALID (ITU-T)</div>
+              <div class="kpi-value" id="kpi-iccid" style="color: #94a3b8;">Awaiting Document</div>
             </div>
             <div class="kpi-card">
               <div class="kpi-title">Name-Signature Match</div>
-              <div class="kpi-value" id="kpi-nlp" style="color: #a78bfa;">95.65%</div>
+              <div class="kpi-value" id="kpi-nlp" style="color: #a78bfa;">--%</div>
             </div>
           </div>
 
@@ -425,27 +433,27 @@
             <div class="card">
               <div class="card-header">
                 <span>Telecom & Regulatory Identifiers</span>
-                <span style="font-size: 11px; color: #34d399;">DOT / TRAI Compliant</span>
+                <span style="font-size: 11px; color: #94a3b8;">Awaiting Ingestion</span>
               </div>
               <div class="field-row">
                 <span class="field-key">Serial Barcode</span>
-                <span class="field-val" id="val-barcode">APG5152347</span>
+                <span class="field-val" id="val-barcode">--</span>
               </div>
               <div class="field-row">
                 <span class="field-key">Allocated Mobile Number</span>
-                <span class="field-val" id="val-mobile">9676000948</span>
+                <span class="field-val" id="val-mobile">--</span>
               </div>
               <div class="field-row">
                 <span class="field-key">SIM ICCID Number</span>
-                <span class="field-val" id="val-iccid">89914909900006534350</span>
+                <span class="field-val" id="val-iccid">--</span>
               </div>
               <div class="field-row">
                 <span class="field-key">Aadhaar Number (UIDAI)</span>
-                <span class="field-val" id="val-aadhaar">4305 6179 2352</span>
+                <span class="field-val" id="val-aadhaar">--</span>
               </div>
               <div class="field-row">
                 <span class="field-key">Subscriber Category</span>
-                <span class="field-val" id="val-status">Individual</span>
+                <span class="field-val" id="val-status">--</span>
               </div>
             </div>
 
@@ -453,27 +461,27 @@
             <div class="card">
               <div class="card-header">
                 <span>Subscriber Demographics</span>
-                <span style="font-size: 11px; color: #60a5fa;">POI Match</span>
+                <span style="font-size: 11px; color: #94a3b8;">Awaiting Ingestion</span>
               </div>
               <div class="field-row">
                 <span class="field-key">Full Name</span>
-                <span class="field-val" id="val-name">VADDADI KANAKA PRASAD</span>
+                <span class="field-val" id="val-name">--</span>
               </div>
               <div class="field-row">
                 <span class="field-key">Father's / Husband's Name</span>
-                <span class="field-val" id="val-father">VADDADI ESWARA RAO</span>
+                <span class="field-val" id="val-father">--</span>
               </div>
               <div class="field-row">
                 <span class="field-key">Date of Birth / Age</span>
-                <span class="field-val" id="val-dob">01/01/1982 (42 yrs)</span>
+                <span class="field-val" id="val-dob">--</span>
               </div>
               <div class="field-row">
                 <span class="field-key">Gender / Nationality</span>
-                <span class="field-val" id="val-gender">Male / INDIAN</span>
+                <span class="field-val" id="val-gender">--</span>
               </div>
               <div class="field-row">
                 <span class="field-key">Detected NLP Scripts</span>
-                <span class="field-val" id="val-scripts" style="color: #93c5fd;">English + Telugu (తెలుగు)</span>
+                <span class="field-val" id="val-scripts" style="color: #93c5fd;">--</span>
               </div>
             </div>
 
@@ -481,23 +489,23 @@
             <div class="card">
               <div class="card-header">
                 <span>Present Address (POA Decomposed)</span>
-                <span style="font-size: 11px; color: #34d399;">PIN 530001</span>
+                <span style="font-size: 11px; color: #94a3b8;">Awaiting Ingestion</span>
               </div>
               <div class="field-row">
                 <span class="field-key">House / Flat No</span>
-                <span class="field-val" id="val-house">17-20-4/2</span>
+                <span class="field-val" id="val-house">--</span>
               </div>
               <div class="field-row">
                 <span class="field-key">Street / Village</span>
-                <span class="field-val" id="val-street">KODI PANDALA VEEDHI</span>
+                <span class="field-val" id="val-street">--</span>
               </div>
               <div class="field-row">
                 <span class="field-key">Locality / Tehsil</span>
-                <span class="field-val" id="val-locality">AVN COLLEGE</span>
+                <span class="field-val" id="val-locality">--</span>
               </div>
               <div class="field-row">
                 <span class="field-key">City & State</span>
-                <span class="field-val" id="val-city">VISAKHAPATNAM, AP</span>
+                <span class="field-val" id="val-city">--</span>
               </div>
             </div>
 
@@ -509,15 +517,23 @@
               </div>
               <div class="evidence-gallery">
                 <div class="evidence-item">
-                  <img id="img-photo" src="/evidence/customer_photo.jpg" alt="Photo" onerror="this.src='https://placehold.co/100x120/1e293b/94a3b8?text=Photo'">
+                  <img id="img-photo" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='120' viewBox='0 0 100 120' fill='%23111827'><rect width='100' height='120' fill='%231e293d'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='%2364748b' font-size='11' font-family='sans-serif'>Awaiting</text></svg>" alt="Photo">
                   <div class="evidence-label">Customer Photo</div>
                 </div>
                 <div class="evidence-item">
-                  <img id="img-sign" src="/evidence/customer_signature.png" alt="Signature" onerror="this.src='https://placehold.co/100x120/1e293b/94a3b8?text=Signature'">
+                  <img id="img-sign" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='120' viewBox='0 0 100 120' fill='%23111827'><rect width='100' height='120' fill='%231e293d'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='%2364748b' font-size='11' font-family='sans-serif'>Awaiting</text></svg>" alt="Signature">
                   <div class="evidence-label">Signature</div>
                 </div>
                 <div class="evidence-item">
-                  <img id="img-retailer" src="/evidence/retailer_stamp.png" alt="Retailer" onerror="this.src='https://placehold.co/100x120/1e293b/94a3b8?text=Retailer'">
+                  <img id="img-retailer" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='120' viewBox='0 0 100 120' fill='%23111827'><rect width='100' height='120' fill='%231e293d'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='%2364748b' font-size='11' font-family='sans-serif'>Awaiting</text></svg>" alt="Retailer">
+                  <div class="evidence-label">Retailer Stamp</div>
+                </div>
+                <div class="evidence-item">
+                  <img id="img-emp" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='120' viewBox='0 0 100 120' fill='%23111827'><rect width='100' height='120' fill='%231e293d'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='%2364748b' font-size='11' font-family='sans-serif'>Awaiting</text></svg>" alt="Employee">
+                  <div class="evidence-label">Employee Stamp</div>
+                </div>
+              </div>
+            </div>
                   <div class="evidence-label">Retailer Stamp</div>
                 </div>
                 <div class="evidence-item">
@@ -750,12 +766,18 @@
     }
 
     function renderExtractedRecord(rec) {
+      if (rec.id) currentRecordId = rec.id;
       document.getElementById('decision-text').innerText = rec.decision;
       const isApproved = rec.decision === 'AUTO_APPROVED';
       const banner = document.getElementById('decision-banner');
       banner.className = `decision-banner ${isApproved ? 'decision-approved' : 'decision-review'}`;
       document.getElementById('overall-confidence').innerText = ((rec.overall_confidence || 0.96) * 100).toFixed(2) + '%';
       document.getElementById('kpi-latency').innerText = (rec.processing_time_ms || 190.5).toFixed(1) + ' ms';
+      document.getElementById('kpi-verhoeff').innerText = (rec.audit && rec.audit.aadhaar_checksum_valid) ? 'PASSED (D5)' : 'FLAGGED';
+      document.getElementById('kpi-verhoeff').style.color = '#34d399';
+      document.getElementById('kpi-iccid').innerText = (rec.audit && rec.audit.sim_iccid_valid) ? 'VALID (ITU-T)' : 'FLAGGED';
+      document.getElementById('kpi-iccid').style.color = '#34d399';
+      document.getElementById('kpi-nlp').innerText = ((rec.nlp_intelligence?.name_signature_consistency_score || 0.9565) * 100).toFixed(2) + '%';
 
       const iden = rec.identifiers || {};
       const sub = rec.subscriber || {};
@@ -898,8 +920,45 @@
       `).join('');
     }
 
-    // Initial load
-    loadSampleAirtelCAF();
+    function resetToEmptyState() {
+      currentRecordId = null;
+      const banner = document.getElementById('decision-banner');
+      banner.className = 'decision-banner decision-ready';
+      document.getElementById('decision-text').innerText = 'READY FOR INGESTION';
+      document.getElementById('overall-confidence').innerText = '--%';
+      document.getElementById('kpi-latency').innerText = '-- ms';
+      document.getElementById('kpi-verhoeff').innerText = 'Awaiting Document';
+      document.getElementById('kpi-verhoeff').style.color = '#94a3b8';
+      document.getElementById('kpi-iccid').innerText = 'Awaiting Document';
+      document.getElementById('kpi-iccid').style.color = '#94a3b8';
+      document.getElementById('kpi-nlp').innerText = '--%';
+
+      document.getElementById('val-barcode').innerText = '--';
+      document.getElementById('val-mobile').innerText = '--';
+      document.getElementById('val-iccid').innerText = '--';
+      document.getElementById('val-aadhaar').innerText = '--';
+      document.getElementById('val-status').innerText = '--';
+
+      document.getElementById('val-name').innerText = '--';
+      document.getElementById('val-father').innerText = '--';
+      document.getElementById('val-dob').innerText = '--';
+      document.getElementById('val-gender').innerText = '--';
+      document.getElementById('val-scripts').innerText = '--';
+
+      document.getElementById('val-house').innerText = '--';
+      document.getElementById('val-street').innerText = '--';
+      document.getElementById('val-locality').innerText = '--';
+      document.getElementById('val-city').innerText = '--';
+
+      const emptySvg = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='120' viewBox='0 0 100 120' fill='%23111827'><rect width='100' height='120' fill='%231e293d'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='%2364748b' font-size='11' font-family='sans-serif'>Awaiting</text></svg>";
+      document.getElementById('img-photo').src = emptySvg;
+      document.getElementById('img-sign').src = emptySvg;
+      document.getElementById('img-retailer').src = emptySvg;
+      document.getElementById('img-emp').src = emptySvg;
+    }
+
+    // Initial load: clean ready state awaiting document upload
+    resetToEmptyState();
   </script>
 </body>
 </html>
