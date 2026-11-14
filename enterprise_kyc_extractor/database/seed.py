@@ -4,6 +4,11 @@ Seeds initial enterprise dataset: auto-approved records, manual review queue ite
 and batch tracking jobs for frontend UI development and integration testing.
 """
 
+try:
+    from enterprise_kyc_extractor import _bootstrap
+except ImportError:
+    import _bootstrap
+
 from datetime import datetime, timedelta
 import json
 import logging

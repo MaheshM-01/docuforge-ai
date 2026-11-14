@@ -4,6 +4,11 @@ High-performance REST API with database persistence, HITL manual review routing,
 batch monitoring for 30k docs/day, and complete OpenAPI contracts for frontend integration.
 """
 
+try:
+    from enterprise_kyc_extractor import _bootstrap
+except ImportError:
+    import _bootstrap
+
 from contextlib import asynccontextmanager
 from datetime import datetime
 import json

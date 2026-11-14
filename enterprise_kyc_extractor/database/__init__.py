@@ -2,6 +2,11 @@
 DocuForge Enterprise Telecom KYC - Database Module Initialization
 """
 
+try:
+    from enterprise_kyc_extractor import _bootstrap
+except ImportError:
+    import _bootstrap
+
 from enterprise_kyc_extractor.database.base import Base, generate_uuid, utc_now
 from enterprise_kyc_extractor.database.connection import (
     engine,
