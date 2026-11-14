@@ -292,11 +292,15 @@ class BilingualScriptDetector:
     UNICODE_RANGES = {
         "Latin (English)": ((0x0041, 0x005A), (0x0061, 0x007A)),
         "Telugu (తెలుగు)": ((0x0C00, 0x0C7F),),
-        "Devanagari (Hindi/Sanskrit)": ((0x0900, 0x097F),),
+        "Devanagari (Hindi/Marathi)": ((0x0900, 0x097F),),
         "Tamil (தமிழ்)": ((0x0B80, 0x0BFF),),
         "Kannada (ಕನ್ನಡ)": ((0x0C80, 0x0CFF),),
         "Malayalam (മലയാളം)": ((0x0D00, 0x0D7F),),
-        "Bengali (বাংলা)": ((0x0980, 0x09FF),)
+        "Bengali (বাংলা)": ((0x0980, 0x09FF),),
+        "Gujarati (ગુજરાતી)": ((0x0A80, 0x0AFF),),
+        "Gurmukhi (ਪੰਜਾਬੀ)": ((0x0A00, 0x0A7F),),
+        "Odia (ଓଡ଼ିଆ)": ((0x0B00, 0x0B7F),),
+        "Urdu (اردو)": ((0x0600, 0x06FF),)
     }
 
     @classmethod

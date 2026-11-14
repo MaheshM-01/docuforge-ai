@@ -35,7 +35,7 @@ ENV PYTHONUNBUFFERED=1 \
 WORKDIR /app
 
 # Install native system dependencies:
-# - tesseract-ocr, tesseract-ocr-eng, tesseract-ocr-tel for local OCR
+# - tesseract-ocr and multilingual language packs (eng, tel, hin, tam, kan, mal, ben, guj, pan, ori)
 # - libgl1, libglib2.0-0, libgomp1 for OpenCV headless image processing
 # - libzbar0 for local barcode and QR code decoding
 # - libpq5 for PostgreSQL database client
@@ -44,6 +44,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     tesseract-ocr \
     tesseract-ocr-eng \
     tesseract-ocr-tel \
+    tesseract-ocr-hin \
+    tesseract-ocr-tam \
+    tesseract-ocr-kan \
+    tesseract-ocr-mal \
+    tesseract-ocr-ben \
+    tesseract-ocr-guj \
+    tesseract-ocr-pan \
+    tesseract-ocr-ori \
     libgl1 \
     libglib2.0-0 \
     libgomp1 \

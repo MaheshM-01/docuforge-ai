@@ -90,6 +90,21 @@ def test_bilingual_script_detector():
     assert "Latin (English)" in scripts
     assert any("Telugu" in s for s in scripts)
 
+    # Test Tamil circle
+    tam_scripts = BilingualScriptDetector.detect_scripts("Airtel பாரதி ஏர்டெல்")
+    assert "Latin (English)" in tam_scripts
+    assert any("Tamil" in s for s in tam_scripts)
+
+    # Test Hindi circle
+    hin_scripts = BilingualScriptDetector.detect_scripts("Airtel भारती एयरटेल")
+    assert "Latin (English)" in hin_scripts
+    assert any("Devanagari" in s for s in hin_scripts)
+
+    # Test Kannada circle
+    kan_scripts = BilingualScriptDetector.detect_scripts("Airtel ಭಾರ್ತಿ ಏರ್‌ಟೆಲ್")
+    assert "Latin (English)" in kan_scripts
+    assert any("Kannada" in s for s in kan_scripts)
+
 
 def test_end_to_end_caf_extraction_auto_approved(tmp_path):
     sample_img = Path("data/samples/airtel_caf_sample.jpg")
