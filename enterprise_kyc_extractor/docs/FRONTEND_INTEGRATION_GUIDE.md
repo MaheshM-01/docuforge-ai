@@ -25,7 +25,9 @@ uvicorn enterprise_kyc_extractor.api:app --reload --host 0.0.0.0 --port 8000
 - **Interactive Swagger Documentation:** [http://localhost:8000/docs](http://localhost:8000/docs)
 - **Interactive ReDoc:** [http://localhost:8000/redoc](http://localhost:8000/redoc)
 - **OpenAPI 3.1 JSON Specification:** `enterprise_kyc_extractor/docs/openapi.json`
-- **TypeScript Type Generation:**
+- **Ready-to-Use TypeScript SDK Types:** `enterprise_kyc_extractor/docs/api-types.ts`
+- **Pre-Configured Postman Collection:** `enterprise_kyc_extractor/docs/docuforge_postman_collection.json`
+- **CLI TypeScript Type Generation:**
   ```bash
   npx openapi-typescript enterprise_kyc_extractor/docs/openapi.json -o src/types/api-schema.ts
   ```
@@ -41,6 +43,7 @@ uvicorn enterprise_kyc_extractor.api:app --reload --host 0.0.0.0 --port 8000
 | `POST` | `/api/v1/kyc/parse-sample` | Instantly extracts/loads bundled sample CAF without file prompt | Quick Demo / One-Click Test Bar |
 | `GET` | `/api/v1/kyc/records` | Paginated records list with search & decision filter | Records DataGrid / Explorer |
 | `GET` | `/api/v1/kyc/records/{id}` | Full record details with evidence crop paths & audit flags | Document Inspector & Detail View |
+| `GET` | `/api/v1/kyc/records/{id}/export-json` | Export and download verified output JSON file | Download JSON Button |
 | `POST` | `/api/v1/kyc/records/{id}/decision` | Manual override of record decision (`AUTO_APPROVED`/`REJECTED`) | Supervisor Audit Actions |
 | `DELETE` | `/api/v1/kyc/records/{id}` | Permanently delete record (cascading) | Record Action Menu |
 | `GET` | `/api/v1/kyc/review-queue` | Unresolved flagged review queue items | HITL Manual Review Console |

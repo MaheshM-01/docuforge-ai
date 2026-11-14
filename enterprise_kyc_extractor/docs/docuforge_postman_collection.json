@@ -1,0 +1,263 @@
+{
+  "info": {
+    "_postman_id": "docuforge-telecom-kyc-collection",
+    "name": "DocuForge AI - Enterprise Telecom KYC API",
+    "description": "Production REST API for Indian Telecom CAF Automated Extraction Platform (30,000 docs/day).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000",
+      "type": "string"
+    },
+    {
+      "key": "sampleRecordId",
+      "value": "sample-id",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "System & Health",
+      "item": [
+        {
+          "name": "Service Health Check",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "health"]
+            }
+          }
+        },
+        {
+          "name": "Upstream Gateways Health & Circuit Breakers",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/kyc/integrations/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "kyc", "integrations", "health"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Document Ingestion & OCR",
+      "item": [
+        {
+          "name": "Upload & Extract Scanned CAF Image",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/kyc/extract?confidence_threshold=0.85",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "kyc", "extract"],
+              "query": [
+                {
+                  "key": "confidence_threshold",
+                  "value": "0.85"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "airtel_caf_sample.jpg"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Parse Live Airtel CAF Sample (Instant)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/kyc/parse-sample?confidence_threshold=0.85&force=false",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "kyc", "parse-sample"],
+              "query": [
+                {
+                  "key": "confidence_threshold",
+                  "value": "0.85"
+                },
+                {
+                  "key": "force",
+                  "value": "false"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Records Explorer & Persistence",
+      "item": [
+        {
+          "name": "List Processed Records (Paginated)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/kyc/records?page=1&page_size=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "kyc", "records"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "page_size", "value": "20" },
+                { "key": "decision", "value": "AUTO_APPROVED", "disabled": true },
+                { "key": "search", "value": "KANAKA", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Record Detail by ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/kyc/records/{{sampleRecordId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "kyc", "records", "{{sampleRecordId}}"]
+            }
+          }
+        },
+        {
+          "name": "Export and Download Output JSON",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/kyc/records/{{sampleRecordId}}/export-json",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "kyc", "records", "{{sampleRecordId}}", "export-json"]
+            }
+          }
+        },
+        {
+          "name": "Override Record Decision",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/kyc/records/{{sampleRecordId}}/decision",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "kyc", "records", "{{sampleRecordId}}", "decision"]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"AUTO_APPROVED\",\n  \"reason\": \"Supervisor manual approval based on physical review\",\n  \"operator_id\": \"SUP-001\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Human-In-The-Loop (HITL) Console",
+      "item": [
+        {
+          "name": "List Flagged Review Queue Items",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/kyc/review-queue?page=1&page_size=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "kyc", "review-queue"]
+            }
+          }
+        },
+        {
+          "name": "Resolve Flagged Review Item",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/kyc/review-queue/ITEM_ID_HERE/resolve",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "kyc", "review-queue", "ITEM_ID_HERE", "resolve"]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resolved_value\": \"89914909900006534350\",\n  \"resolved_by\": \"OPERATOR_UI\",\n  \"status\": \"RESOLVED\",\n  \"notes\": \"Corrected checksum error\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "External Regulatory Compliance",
+      "item": [
+        {
+          "name": "Multi-Authority Audit (UIDAI, DoT, India Post)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/kyc/verify-external/{{sampleRecordId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "kyc", "verify-external", "{{sampleRecordId}}"]
+            }
+          }
+        },
+        {
+          "name": "Submit to Core Telecom BSS SIM Activation",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/kyc/activate-sim/{{sampleRecordId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "kyc", "activate-sim", "{{sampleRecordId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Analytics & Biometric Evidence",
+      "item": [
+        {
+          "name": "Executive KPI Dashboard Summary",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/kyc/analytics/dashboard",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "kyc", "analytics", "dashboard"]
+            }
+          }
+        },
+        {
+          "name": "Stream Biometric Customer Photo",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/kyc/evidence/{{sampleRecordId}}/photo",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "kyc", "evidence", "{{sampleRecordId}}", "photo"]
+            }
+          }
+        },
+        {
+          "name": "Stream Customer Signature",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/kyc/evidence/{{sampleRecordId}}/signature",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "kyc", "evidence", "{{sampleRecordId}}", "signature"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

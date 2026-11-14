@@ -341,6 +341,47 @@
         }
       }
     },
+    "/api/v1/kyc/records/{record_id}/export-json": {
+      "get": {
+        "tags": [
+          "Records Explorer"
+        ],
+        "summary": "Export and Download Extracted Document JSON",
+        "description": "Downloads the full, validated extraction JSON document for a processed CAF record.",
+        "operationId": "export_record_json_api_v1_kyc_records__record_id__export_json_get",
+        "parameters": [
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Record Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/kyc/records/{record_id}/decision": {
       "post": {
         "tags": [
