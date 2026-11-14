@@ -256,7 +256,7 @@ class NLPIntelligenceDB(Base):
         nullable=False
     )
     name_signature_consistency_score: Mapped[float] = mapped_column(Float, default=1.0, nullable=False)
-    name_signature_match_verdict: Mapped[str] = mapped_column(String(64), default="STRONG_MATCH", nullable=False)
+    name_signature_match_verdict: Mapped[str] = mapped_column(String(255), default="STRONG_MATCH", nullable=False)
     phonetic_location_canonical: Mapped[str] = mapped_column(String(128), default="VISAKHAPATNAM", nullable=False)
     address_parsed_components: Mapped[str] = mapped_column(Text, default="{}", nullable=False)  # JSON
     detected_scripts: Mapped[str] = mapped_column(Text, default="[]", nullable=False)  # JSON
