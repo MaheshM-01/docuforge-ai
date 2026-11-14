@@ -4,6 +4,7 @@ High-performance REST API with database persistence, HITL manual review routing,
 batch monitoring for 30k docs/day, and complete OpenAPI contracts for frontend integration.
 """
 
+from contextlib import asynccontextmanager
 from datetime import datetime
 import json
 import logging
@@ -56,8 +57,12 @@ STATIC_DIR = BASE_DIR / "static"
 for folder in [EVIDENCE_DIR, UPLOADS_DIR, OUTPUT_JSON_DIR, STATIC_DIR]:
     folder.mkdir(parents=True, exist_ok=True)
 
-# Initialize database schema on startup
-init_db()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    logger.info("Initializing database tables via lifespan startup...")
+    init_db()
+    yield
+    logger.info("Shutting down DocuForge Telecom KYC Engine...")
 
 app = FastAPI(
     title="DocuForge Telecom KYC Engine API",
@@ -67,6 +72,7 @@ app = FastAPI(
         "Engineered for 30,000 documents/day on-premise execution with local C++ Tesseract OCR, "
         "bilingual NLP verification, Human-In-The-Loop review routing, and full relational persistence."
     ),
+    lifespan=lifespan,
     docs_url="/docs",
     redoc_url="/redoc",
 )
