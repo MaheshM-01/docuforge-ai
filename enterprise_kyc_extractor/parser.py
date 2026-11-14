@@ -85,25 +85,32 @@ class AirtelCAFParser(IFormParser):
 
     def parse(
         self,
-        image_input: Union[str, Path, np.ndarray],
-        confidence_threshold: Optional[float] = None
+        image_input: Optional[Union[str, Path, np.ndarray]] = None,
+        confidence_threshold: Optional[float] = None,
+        image_path: Optional[Union[str, Path, np.ndarray]] = None,
+        **kwargs: Any
     ) -> AirtelCAFRecord:
         """
         Parses a scanned Airtel CAF image and produces a complete Pydantic v2 record dynamically.
+        Supports both positional and keyword invocation via image_input or image_path.
         """
+        target_input = image_input if image_input is not None else image_path
+        if target_input is None:
+            raise ValueError("No image provided. Please specify image_input or image_path.")
+
         start_time = time.perf_counter()
         threshold = confidence_threshold if confidence_threshold is not None else self.default_threshold
 
         # 1. Ingest Image
-        if isinstance(image_input, (str, Path)):
-            img_path = Path(image_input)
+        if isinstance(target_input, (str, Path)):
+            img_path = Path(target_input)
             if not img_path.exists():
                 raise FileNotFoundError(f"Image not found at: {img_path}")
             image = cv2.imread(str(img_path))
             if image is None:
                 raise ValueError(f"Failed to read image from {img_path}")
         else:
-            image = image_input
+            image = target_input
 
         h, w = image.shape[:2]
 

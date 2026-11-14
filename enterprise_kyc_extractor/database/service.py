@@ -40,7 +40,7 @@ class TelecomKYCService:
         generates crops and NLP report, and atomically saves to the database.
         """
         domain_record: AirtelCAFRecord = self.parser.parse(
-            image_path=image_path,
+            image_input=image_path,
             confidence_threshold=confidence_threshold
         )
 

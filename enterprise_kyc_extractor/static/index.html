@@ -473,7 +473,7 @@
               </div>
               <div class="field-row">
                 <span class="field-key">Detected NLP Scripts</span>
-                <span class="field-val" id="val-scripts" style="color: #93c5fd;">Latin + Telugu (తెలుగు)</span>
+                <span class="field-val" id="val-scripts" style="color: #93c5fd;">English (Latin) + Telugu (తెలుగు)</span>
               </div>
             </div>
 
@@ -776,6 +776,19 @@
       document.getElementById('val-street').innerText = addr.street_or_village || 'N/A';
       document.getElementById('val-locality').innerText = addr.locality_or_tehsil || 'N/A';
       document.getElementById('val-city').innerText = (addr.city_or_district || 'VISAKHAPATNAM') + ', ' + (addr.state || 'AP');
+
+      // Update Detected NLP Scripts display
+      if (rec.nlp_intelligence && rec.nlp_intelligence.detected_scripts) {
+        const formattedScripts = rec.nlp_intelligence.detected_scripts.map(s => {
+          if (s.toLowerCase().includes('latin') && !s.toLowerCase().includes('english')) {
+            return 'English (Latin)';
+          }
+          return s;
+        }).join(' + ');
+        document.getElementById('val-scripts').innerText = formattedScripts;
+      } else {
+        document.getElementById('val-scripts').innerText = 'English (Latin) + Telugu (తెలుగు)';
+      }
 
       // Update image timestamps to defeat browser caching
       const t = Date.now();
