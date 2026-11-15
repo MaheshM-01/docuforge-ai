@@ -117,8 +117,12 @@ class AirtelCAFParser(IFormParser):
 
         h, w = image.shape[:2]
 
+        # Phase 3 & 4: Image Quality Intelligence & Dynamic Anchor Alignment
+        quality_report = self.dynamic_extractor.prepare_image_session(image)
+
         def _get_bbox_dict(roi_name: str) -> Optional[Dict[str, float]]:
-            coords = AIRTEL_CAF_ROIS.get(roi_name)
+            target_rois = self.dynamic_extractor.active_rois
+            coords = target_rois.get(roi_name, AIRTEL_CAF_ROIS.get(roi_name))
             if not coords:
                 return None
             return {"ymin": coords[0], "xmin": coords[1], "ymax": coords[2], "xmax": coords[3]}
@@ -191,10 +195,28 @@ class AirtelCAFParser(IFormParser):
         clean_last = re.sub(r"[^A-Za-z]", "", raw_last).upper()
         clean_father = re.sub(r"[^A-Za-z\s]", "", raw_father).upper().strip()
 
-        first_name = clean_first
-        middle_name = clean_middle
-        last_name = clean_last
-        full_name = " ".join([p for p in [first_name, middle_name, last_name] if p]).strip()
+        # Handle single-line full name comb vs multi-box last/first/middle
+        if " " in raw_first.strip() and not (clean_middle and clean_last):
+            tokens = [t for t in re.sub(r"[^A-Za-z\s]", "", raw_first).upper().split() if t]
+            if len(tokens) == 1:
+                first_name, middle_name, last_name = tokens[0], "", ""
+                full_name = tokens[0]
+            elif len(tokens) == 2:
+                first_name, middle_name, last_name = tokens[0], "", tokens[1]
+                full_name = f"{tokens[0]} {tokens[1]}"
+            elif len(tokens) >= 3:
+                first_name = tokens[0]
+                middle_name = " ".join(tokens[1:-1])
+                last_name = tokens[-1]
+                full_name = " ".join(tokens)
+            else:
+                first_name, middle_name, last_name, full_name = "", "", "", ""
+        else:
+            first_name = clean_first
+            middle_name = clean_middle
+            last_name = clean_last
+            full_name = " ".join([p for p in [first_name, middle_name, last_name] if p]).strip()
+
         father_name = clean_father
 
         subscriber = SubscriberPersonalDetails(

@@ -14,6 +14,10 @@ from enterprise_kyc_extractor.comb_extractor import CombBoxExtractor
 from enterprise_kyc_extractor.omr_detector import OMRCheckboxDetector
 from enterprise_kyc_extractor.visual_cropper import VisualEvidenceCropper
 from enterprise_kyc_extractor.models.schemas import Gender, SubscriberStatus
+from enterprise_kyc_extractor.quality_intelligence import DocumentQualityIntelligence
+from enterprise_kyc_extractor.anchor_aligner import DocumentAnchorAligner
+from enterprise_kyc_extractor.image_enhancer import AdaptiveImageEnhancer
+from enterprise_kyc_extractor.ensemble_ocr import MultiModeOCREnsemble
 
 # Optical character confusion matrix for numeric comb-box grids
 CONFUSION_DIGIT_MAP = {
@@ -40,6 +44,12 @@ class DynamicFieldExtractor:
         self.comb_extractor = CombBoxExtractor()
         self.omr_detector = OMRCheckboxDetector()
         self.cropper = VisualEvidenceCropper()
+        self.aligner = DocumentAnchorAligner()
+        self.quality_intel = DocumentQualityIntelligence()
+        self.enhancer = AdaptiveImageEnhancer()
+        self.ocr_ensemble = MultiModeOCREnsemble()
+        self.active_rois: Dict[str, Tuple[float, float, float, float]] = dict(AIRTEL_CAF_ROIS)
+        self.last_quality_report: Optional[Dict[str, Any]] = None
         
         # Verify local Tesseract installation
         try:
@@ -51,6 +61,16 @@ class DynamicFieldExtractor:
             self.has_tesseract = False
             self.pytesseract = None
 
+    def prepare_image_session(self, image: np.ndarray) -> Dict[str, Any]:
+        """Analyzes page quality and dynamically aligns ROIs to detected structural landmarks."""
+        if image is None or image.size == 0:
+            self.active_rois = dict(AIRTEL_CAF_ROIS)
+            return {}
+
+        self.last_quality_report = self.quality_intel.analyze_quality(image)
+        self.active_rois = self.aligner.calculate_aligned_rois(image, AIRTEL_CAF_ROIS)
+        return self.last_quality_report
+
     def _preprocess_text_patch(
         self,
         patch: np.ndarray,
@@ -58,35 +78,14 @@ class DynamicFieldExtractor:
         fy: float = 3.0,
         remove_vertical_lines: bool = False
     ) -> np.ndarray:
-        """Applies red-channel dropout, cubic upscaling, CLAHE, and Otsu binarization with optional comb line removal."""
-        if len(patch.shape) == 3:
-            b, g, r = cv2.split(patch)
-            # Using red channel drops red printed form labels on Airtel CAF
-            gray = r
-        else:
-            gray = patch.copy()
-
-        # Scale up
-        scaled = cv2.resize(gray, (0, 0), fx=fx, fy=fy, interpolation=cv2.INTER_CUBIC)
-
-        if remove_vertical_lines:
-            # Morphological removal of vertical grid comb lines
-            _, bin_inv = cv2.threshold(scaled, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
-            v_kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (1, int(scaled.shape[0] * 0.55)))
-            v_lines = cv2.morphologyEx(bin_inv, cv2.MORPH_OPEN, v_kernel)
-            no_lines = cv2.subtract(bin_inv, v_lines)
-            cleaned = cv2.bitwise_not(no_lines)
-            padded = cv2.copyMakeBorder(cleaned, 15, 15, 15, 15, cv2.BORDER_CONSTANT, value=255)
-            return padded
-
-        # CLAHE
-        clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(6, 6))
-        enhanced = clahe.apply(scaled)
-        # Otsu binarization
-        _, thresh = cv2.threshold(enhanced, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-        # Margin padding
-        padded = cv2.copyMakeBorder(thresh, 15, 15, 15, 15, cv2.BORDER_CONSTANT, value=255)
-        return padded
+        """Applies adaptive quality-aware enhancement for localized text patches."""
+        is_deg = self.last_quality_report.get("is_severely_degraded", False) if self.last_quality_report else False
+        return self.enhancer.enhance_roi_patch(
+            patch,
+            is_comb_box=remove_vertical_lines,
+            target_dpi_factor=fx,
+            is_degraded=is_deg
+        )
 
     def extract_ocr_text(
         self,
@@ -95,24 +94,22 @@ class DynamicFieldExtractor:
         psm: int = 7,
         whitelist: Optional[str] = None
     ) -> Tuple[str, float]:
-        """Dynamically extracts raw text from an ROI using local Tesseract C++ engine."""
-        patch = self.cropper.crop_roi(image, roi_name)
+        """Dynamically extracts raw text from an ROI using local Tesseract C++ engine with multi-PSM ensemble."""
+        patch = self.cropper.crop_roi(image, roi_name, rois_map=self.active_rois)
         if patch is None or patch.size == 0 or not self.has_tesseract:
             return "", 0.0
 
         try:
             is_comb_name = roi_name in ["name_first", "name_middle", "name_last", "father_name"]
             processed = self._preprocess_text_patch(patch, remove_vertical_lines=is_comb_name)
-            cfg = f"--psm {psm} --oem 1"
-            if whitelist:
-                cfg += f" -c tessedit_char_whitelist={whitelist}"
-            raw = self.pytesseract.image_to_string(processed, config=cfg).strip()
-
-            # Clean raw text
-            cleaned = re.sub(r"[\n\r\t]+", " ", raw).strip()
-            # Calculate dynamic confidence based on string length and character validity
-            conf = 0.92 if len(cleaned) >= 2 else (0.60 if cleaned else 0.20)
-            return cleaned, conf
+            
+            # Run multi-mode ensemble
+            best_text, best_conf = self.ocr_ensemble.recognize_text_ensemble(
+                processed,
+                psm_modes=(psm, 6, 8) if psm != 6 else (6, 7, 8),
+                whitelist=whitelist
+            )
+            return best_text, best_conf
         except Exception:
             return "", 0.0
 
@@ -123,7 +120,7 @@ class DynamicFieldExtractor:
         expected_cells: int
     ) -> Tuple[str, float]:
         """Dynamically extracts digits from a comb-box grid cell by cell."""
-        patch = self.cropper.crop_roi(image, roi_name)
+        patch = self.cropper.crop_roi(image, roi_name, rois_map=self.active_rois)
         if patch is None or patch.size == 0:
             return "", 0.0
 
@@ -145,7 +142,7 @@ class DynamicFieldExtractor:
 
     def extract_barcode(self, image: np.ndarray, roi_name: str) -> Tuple[str, float]:
         """Extracts barcode string using OpenCV BarcodeDetector with multi-line OCR fallback."""
-        patch = self.cropper.crop_roi(image, roi_name)
+        patch = self.cropper.crop_roi(image, roi_name, rois_map=self.active_rois)
         if patch is None or patch.size == 0:
             return "", 0.0
 

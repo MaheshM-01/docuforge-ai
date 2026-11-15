@@ -20,14 +20,16 @@ class VisualEvidenceCropper(IVisualEvidenceExtractor):
         cls,
         image: np.ndarray,
         roi_name: str,
-        margin: int = 0
+        margin: int = 0,
+        rois_map: Optional[Dict[str, Tuple[float, float, float, float]]] = None
     ) -> Optional[np.ndarray]:
         """Extracts an image patch by normalized ROI coordinates."""
-        if image is None or image.size == 0 or roi_name not in AIRTEL_CAF_ROIS:
+        target_map = rois_map if rois_map is not None else AIRTEL_CAF_ROIS
+        if image is None or image.size == 0 or roi_name not in target_map:
             return None
 
         h, w = image.shape[:2]
-        ymin, xmin, ymax, xmax = AIRTEL_CAF_ROIS[roi_name]
+        ymin, xmin, ymax, xmax = target_map[roi_name]
 
         y1 = max(0, int(round(ymin * h)) - margin)
         x1 = max(0, int(round(xmin * w)) - margin)
