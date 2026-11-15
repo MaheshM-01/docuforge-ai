@@ -26,7 +26,7 @@ AIRTEL_CAF_ROIS: Dict[str, Tuple[float, float, float, float]] = {
 
     # 4. Status Checkbox ROIs
     "status_individual": (0.120, 0.185, 0.140, 0.225),
-    "status_corporate": (0.120, 0.325, 0.140, 0.365),
+    "status_corporate": (0.120, 0.370, 0.140, 0.405),
 
     # 5. Personal Details Comb Boxes
     "name_first": (0.200, 0.365, 0.220, 0.640),

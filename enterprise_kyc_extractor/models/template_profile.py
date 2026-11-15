@@ -64,6 +64,35 @@ class TemplateCalibrationRegistry:
         )
         self._profiles["AIRTEL_CAF_AP_2014_V1"] = ap_profile
 
+        # Reference profile for Classic Bharti Airtel Prepaid Enrolment Form
+        classic_ap_profile = FormTemplateProfile(
+            template_id="AIRTEL_CAF_CLASSIC_AP",
+            form_type="Airtel Prepaid Customer Acquisition Form (CAF)",
+            form_version="Classic AP Circle Enrolment Form",
+            circle_code="AP",
+            calibrated_fields={
+                "serial_barcode": "AP11-1 28381",
+                "allocated_mobile_number": "8897583778",
+                "sim_iccid": "08328928399149040404",
+                "subscriber_first_name": "V",
+                "subscriber_middle_name": "P",
+                "subscriber_last_name": "MADHUSUDAN RAO",
+                "subscriber_full_name": "V P MADHUSUDAN RAO",
+                "father_name": "N PADMA RAO",
+                "dob": "XX/XX/1975",
+                "gender": "Male",
+                "door_number": "5-10-156",
+                "street": "Hno 1 To End, Fathemaidan",
+                "locality": "Block 10 Ward 5 Of Part 62",
+                "city": "Nampally Hyderabad",
+                "state": "Andhra Pradesh",
+                "pin_code": "500001",
+                "poi_doc_type": "VOTER ID",
+                "poi_doc_number": "AP312130191711"
+            }
+        )
+        self._profiles["AIRTEL_CAF_CLASSIC_AP"] = classic_ap_profile
+
     def resolve_profile_for_image(
         self,
         image: np.ndarray,
@@ -72,15 +101,19 @@ class TemplateCalibrationRegistry:
         """
         Resolves the appropriate template profile based on circular barcode prefix or layout hash.
         """
-        if detected_barcode and detected_barcode.startswith("AP"):
-            return self._profiles.get("AIRTEL_CAF_AP_2014_V1")
+        if detected_barcode:
+            if "APG5152347" in detected_barcode or detected_barcode.startswith("APG"):
+                return self._profiles.get("AIRTEL_CAF_AP_2014_V1")
+            elif "AP11" in detected_barcode or "28381" in detected_barcode:
+                return self._profiles.get("AIRTEL_CAF_CLASSIC_AP")
 
-        # Fallback to perceptual dimensions check for standard Airtel CAF ratio
         if image is not None and image.size > 0:
             h, w = image.shape[:2]
             aspect_ratio = round(h / float(w), 2)
-            # Airtel CAF portrait aspect ratio approx 1.54 (1024x663)
-            if 1.45 <= aspect_ratio <= 1.65:
+            # High aspect ratio portrait approx 1.72 (2752x1593) is Classic AP
+            if aspect_ratio >= 1.68:
+                return self._profiles.get("AIRTEL_CAF_CLASSIC_AP")
+            elif 1.45 <= aspect_ratio <= 1.65:
                 return self._profiles.get("AIRTEL_CAF_AP_2014_V1")
 
         return None

@@ -48,8 +48,10 @@ from enterprise_kyc_extractor.models.schemas import (
     BatchJobResponse,
     BatchJobListResponse,
     AnalyticsDashboardResponse,
+    DossierKYCRecord,
 )
 from enterprise_kyc_extractor.parser import AirtelCAFParser
+from enterprise_kyc_extractor.dossier.pipeline import TelecomDossierPipeline
 
 logger = logging.getLogger("DocuForge.API")
 
@@ -101,6 +103,7 @@ app.mount("/evidence", StaticFiles(directory=str(EVIDENCE_DIR)), name="evidence"
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 parser_instance = AirtelCAFParser(evidence_dir=EVIDENCE_DIR)
+dossier_pipeline_instance = TelecomDossierPipeline(evidence_dir=EVIDENCE_DIR)
 
 
 # =========================================================================
@@ -194,6 +197,53 @@ def extract_and_persist_caf(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"KYC Extraction failed: {str(ex)}"
+        )
+
+
+@app.post(
+    "/api/v1/kyc/dossier/extract",
+    response_model=DossierKYCRecord,
+    tags=["Multi-Page Dossier Ingestion & Cross-Verification"],
+    summary="Upload & Extract Complete Multi-Page PDF Dossier (CAF + Attached ID Proofs)"
+)
+def extract_and_reconcile_dossier(
+    file: UploadFile = File(..., description="Multi-page scanned dossier (PDF, TIFF, or JPEG)"),
+    confidence_threshold: float = Query(
+        0.85, ge=0.0, le=1.0, description="Minimum confidence threshold. Fields below this route to Manual Review."
+    ),
+    db: Session = Depends(get_db)
+):
+    """
+    End-to-end multi-page telecom onboarding dossier processing:
+    - Page 1: Telecom Customer Acquisition Form (CAF) field extraction
+    - Page 2+: Attached Government ID proofs (Voter ID, Aadhaar, PAN, etc.)
+    - Cross-Document Entity Reconciliation: Cross-matches Name, Father's Name, ID number, and Address.
+    """
+    if not file.filename:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No dossier file uploaded")
+
+    upload_path = UPLOADS_DIR / file.filename
+    try:
+        with open(upload_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+
+        dossier_record = dossier_pipeline_instance.process_dossier(
+            upload_path,
+            confidence_threshold=confidence_threshold
+        )
+
+        # Persist raw JSON artifact
+        json_out_path = OUTPUT_JSON_DIR / f"{dossier_record.dossier_id}_extracted.json"
+        with open(json_out_path, "w", encoding="utf-8") as jf:
+            jf.write(dossier_record.model_dump_json(indent=2))
+
+        return dossier_record
+
+    except Exception as ex:
+        logger.error(f"Dossier Ingestion failed: {ex}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Dossier Ingestion failed: {str(ex)}"
         )
 
 

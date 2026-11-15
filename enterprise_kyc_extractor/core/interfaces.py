@@ -56,6 +56,18 @@ class IOMRDetector(ABC):
         """Evaluates whether a checkbox ROI is marked vs unselected."""
         pass
 
+    @abstractmethod
+    def evaluate_checkbox_v2(
+        self,
+        roi: np.ndarray,
+        border_crop_pct: float = 0.18
+    ) -> Tuple[bool, float, float, float]:
+        """
+        Evaluates checkbox using Dual-Channel (Grayscale + Blue Chrominance) analysis.
+        Returns: (is_marked, confidence, ink_density, max_stroke_area).
+        """
+        pass
+
 
 class IVisualEvidenceExtractor(ABC):
     """Contract for cropping and segmenting visual evidence (photos, signatures, stamps)."""

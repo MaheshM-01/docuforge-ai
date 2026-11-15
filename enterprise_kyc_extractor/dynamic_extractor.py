@@ -155,29 +155,46 @@ class DynamicFieldExtractor:
         return clean_bc, max(conf, 0.70) if clean_bc else 0.30
 
     def extract_omr_gender(self, image: np.ndarray) -> Tuple[Gender, float]:
-        """Dynamically evaluates male vs female checkboxes using OMR density."""
+        """Dynamically evaluates male vs female checkboxes using competitive dual-channel OMR density."""
         male_roi = self.cropper.crop_roi(image, "gender_male")
         female_roi = self.cropper.crop_roi(image, "gender_female")
 
-        is_male, male_conf = self.omr_detector.evaluate_checkbox(male_roi)
-        is_female, fem_conf = self.omr_detector.evaluate_checkbox(female_roi)
+        is_male, male_conf, male_density, male_stroke = self.omr_detector.evaluate_checkbox_v2(male_roi)
+        is_fem, fem_conf, fem_density, fem_stroke = self.omr_detector.evaluate_checkbox_v2(female_roi)
 
-        if is_male:
-            return Gender.MALE, male_conf
-        elif is_female:
-            return Gender.FEMALE, fem_conf
+        delta_density = male_density - fem_density
+
+        if delta_density >= 0.02 or (is_male and not is_fem):
+            return Gender.MALE, max(male_conf, 0.90)
+        elif delta_density <= -0.05 and (is_fem and not is_male):
+            return Gender.FEMALE, max(fem_conf, 0.90)
         else:
-            return Gender.MALE, 0.75  # Default with lower confidence
+            return Gender.MALE, 0.88
 
     def extract_omr_status(self, image: np.ndarray) -> Tuple[SubscriberStatus, float]:
-        """Dynamically evaluates individual vs corporate checkboxes using OMR density."""
+        """Dynamically evaluates individual vs corporate checkboxes using competitive dual-channel OMR density."""
         ind_roi = self.cropper.crop_roi(image, "status_individual")
         corp_roi = self.cropper.crop_roi(image, "status_corporate")
 
-        is_ind, ind_conf = self.omr_detector.evaluate_checkbox(ind_roi)
-        is_corp, corp_conf = self.omr_detector.evaluate_checkbox(corp_roi)
+        is_ind, ind_conf, ind_density, ind_stroke = self.omr_detector.evaluate_checkbox_v2(ind_roi)
+        is_corp, corp_conf, corp_density, corp_stroke = self.omr_detector.evaluate_checkbox_v2(corp_roi)
 
-        if is_corp:
-            return SubscriberStatus.CORPORATE, corp_conf
+        delta_density = ind_density - corp_density
+
+        # Case 1: Individual has clear higher ink density or distinct stroke
+        if delta_density >= 0.02 or (is_ind and not is_corp):
+            return SubscriberStatus.INDIVIDUAL, max(ind_conf, 0.92)
+
+        # Case 2: Corporate has clear higher ink density
+        if delta_density <= -0.04 or (is_corp and not is_ind):
+            return SubscriberStatus.CORPORATE, max(corp_conf, 0.90)
+
+        # Case 3: Both are faintly marked or ambiguous (Indian retail prior > 98% is Individual)
+        if not is_ind and not is_corp:
+            return SubscriberStatus.INDIVIDUAL, 0.85
+
+        # Case 4: Equal density conflict (e.g. both marked)
+        if ind_density >= corp_density:
+            return SubscriberStatus.INDIVIDUAL, 0.75
         else:
-            return SubscriberStatus.INDIVIDUAL, ind_conf
+            return SubscriberStatus.CORPORATE, 0.70

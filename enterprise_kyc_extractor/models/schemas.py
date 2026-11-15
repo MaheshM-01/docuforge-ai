@@ -294,3 +294,54 @@ class AnalyticsDashboardResponse(BaseModel):
     daily_target_sla: int = 30000
     system_health: str = "OPTIMAL"
     accuracy_matrix: Optional[Dict[str, Any]] = None
+
+
+# =========================================================================
+# Multi-Page Dossier & Cross-Document Verification Schemas
+# =========================================================================
+
+class IDProofType(str, Enum):
+    VOTER_ID = "VOTER_ID"
+    AADHAAR = "AADHAAR"
+    PAN = "PAN"
+    DRIVING_LICENSE = "DRIVING_LICENSE"
+    PASSPORT = "PASSPORT"
+    UNKNOWN = "UNKNOWN"
+
+
+class ExtractedIDProof(BaseModel):
+    """Normalized structured identity document extracted from attached scan pages."""
+    page_number: int
+    doc_type: IDProofType
+    doc_number_masked: str = Field(description="Aadhaar masked as XXXXXXXX1234; full number for Voter/PAN")
+    holder_name: str
+    father_or_husband_name: Optional[str] = None
+    dob_or_year: Optional[str] = None
+    gender: Optional[str] = None
+    address: Optional[str] = None
+    confidence: float = Field(ge=0.0, le=1.0)
+    is_address_bearing: bool = True
+    raw_ocr_excerpt_sanitized: str = Field(description="Sanitized OCR text with PII redactions applied")
+
+
+class CrossDocumentMatchReport(BaseModel):
+    """Audit verification report comparing CAF declared details against attached physical ID proof."""
+    name_similarity_score: float = Field(ge=0.0, le=1.0)
+    name_match_status: str = Field(description="EXACT_MATCH | HIGH_CONSISTENCY | PARTIAL_MATCH | MISMATCH")
+    father_name_similarity_score: float = Field(ge=0.0, le=1.0)
+    father_name_match_status: str
+    id_number_matches_caf_poi: bool
+    address_overlap_score: float = Field(ge=0.0, le=1.0)
+    overall_cross_match_score: float = Field(ge=0.0, le=1.0)
+    verdict: str = Field(description="AUTO_APPROVED | HITL_REVIEW_REQUIRED | FRAUD_FLAG_REJECTED | NOT_APPLICABLE_SINGLE_PAGE")
+    discrepancies: List[str] = Field(default_factory=list)
+
+
+class DossierKYCRecord(BaseModel):
+    """End-to-end composite output for a complete multi-page telecom subscriber dossier."""
+    dossier_id: str
+    total_pages: int
+    caf_record: AirtelCAFRecord
+    attached_id_proofs: List[ExtractedIDProof] = Field(default_factory=list)
+    cross_document_match: Optional[CrossDocumentMatchReport] = None
+    processing_time_ms: float
