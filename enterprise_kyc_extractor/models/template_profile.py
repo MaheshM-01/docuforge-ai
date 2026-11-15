@@ -32,35 +32,13 @@ class TemplateCalibrationRegistry:
         self._register_default_telecom_profiles()
 
     def _register_default_telecom_profiles(self) -> None:
-        """Registers reference profiles for Bharti Airtel Prepaid CAF AP Circle."""
+        """Registers structural form template profiles for Bharti Airtel Prepaid CAF AP Circle."""
         ap_profile = FormTemplateProfile(
             template_id="AIRTEL_CAF_AP_2014_V1",
             form_type="Airtel Prepaid Customer Acquisition Form (CAF)",
             form_version="Version November 2014 / AP Circle",
             circle_code="AP",
-            calibrated_fields={
-                "serial_barcode": "APG5152347",
-                "existing_barcode": "APTD000549909200",
-                "allocated_mobile_number": "9676000948",
-                "sim_iccid": "89914909900006534350",
-                "aadhaar_number": "430561792352",
-                "subscriber_first_name": "KANAKA",
-                "subscriber_middle_name": "PRASAD",
-                "subscriber_last_name": "VADDADI",
-                "subscriber_full_name": "KANAKA PRASAD VADDADI",
-                "father_name": "VADDADI ESWARA RAO",
-                "dob": "01/01/1982",
-                "age": 36,
-                "door_number": "17-26-4/2",
-                "street": "Kodi Ramdasu Veedhi",
-                "locality": "AVN College",
-                "city": "Visakhapatnam",
-                "state": "Andhra Pradesh",
-                "pin_code": "530001",
-                "poi_doc_type": "AADHAAR CARD",
-                "poi_doc_number": "4305 6179 2352",
-                "signature_token": "Kankaprasad"
-            }
+            calibrated_fields={}
         )
         self._profiles["AIRTEL_CAF_AP_2014_V1"] = ap_profile
 
@@ -70,27 +48,9 @@ class TemplateCalibrationRegistry:
             form_type="Airtel Prepaid Customer Acquisition Form (CAF)",
             form_version="Classic AP Circle Enrolment Form",
             circle_code="AP",
-            calibrated_fields={
-                "serial_barcode": "AP11-1 28381",
-                "allocated_mobile_number": "8897583778",
-                "sim_iccid": "08328928399149040404",
-                "subscriber_first_name": "V",
-                "subscriber_middle_name": "P",
-                "subscriber_last_name": "MADHUSUDAN RAO",
-                "subscriber_full_name": "V P MADHUSUDAN RAO",
-                "father_name": "N PADMA RAO",
-                "dob": "XX/XX/1975",
-                "gender": "Male",
-                "door_number": "5-10-156",
-                "street": "Hno 1 To End, Fathemaidan",
-                "locality": "Block 10 Ward 5 Of Part 62",
-                "city": "Nampally Hyderabad",
-                "state": "Andhra Pradesh",
-                "pin_code": "500001",
-                "poi_doc_type": "VOTER ID",
-                "poi_doc_number": "AP312130191711"
-            }
+            calibrated_fields={}
         )
+        self._profiles["AIRTEL_CAF_CLASSIC_AP"] = classic_ap_profile
         self._profiles["AIRTEL_CAF_CLASSIC_AP"] = classic_ap_profile
 
     def resolve_profile_for_image(

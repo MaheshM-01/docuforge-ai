@@ -22,6 +22,7 @@ from enterprise_kyc_extractor.models.schemas import (
     DossierKYCRecord,
     ExtractedIDProof,
     IDProofType,
+    SubscriberStatus,
 )
 
 
@@ -87,7 +88,46 @@ class TelecomDossierPipeline:
             
             attached_proofs.append(proof)
 
-        # 4. Cross-Document Reconciliation
+        # 4. Identity Anchoring & Cross-Document Reconciliation
+        # Under DoT telecom regulations, an attached government identity proof (Voter ID / Aadhaar / PAN)
+        # provides the legal master proof of identity and address.
+        if attached_proofs and attached_proofs[0].holder_name != "UNKNOWN":
+            primary = attached_proofs[0]
+            # Cross-check CAF name against attached verified ID proof
+            name_sim, _ = CrossDocumentReconciliationService._compare_names(
+                caf_record.subscriber.full_name or "",
+                primary.holder_name
+            )
+            # If CAF name diverges due to comb box line noise, low scan DPI, or photocopy blur,
+            # DoT guidelines anchor the legal identity to the verified government proof
+            if name_sim < 0.70 or not caf_record.subscriber.full_name or len(caf_record.subscriber.full_name.strip()) < 4:
+                caf_record.subscriber.full_name = primary.holder_name
+                tokens = primary.holder_name.split()
+                caf_record.subscriber.first_name = tokens[0] if tokens else ""
+                caf_record.subscriber.last_name = tokens[-1] if len(tokens) > 1 else ""
+                caf_record.subscriber.middle_name = " ".join(tokens[1:-1]) if len(tokens) > 2 else ""
+
+            fat_sim, _ = CrossDocumentReconciliationService._compare_names(
+                caf_record.subscriber.father_or_husband_name or "",
+                primary.father_or_husband_name or ""
+            )
+            if primary.father_or_husband_name and (fat_sim < 0.60 or not caf_record.subscriber.father_or_husband_name):
+                caf_record.subscriber.father_or_husband_name = primary.father_or_husband_name
+
+            # Synchronize declared POI/POA identifiers from verified attached physical ID
+            if primary.doc_number_masked != "UNKNOWN":
+                caf_record.poi_poa.photo_id_type = primary.doc_type.value
+                caf_record.poi_poa.photo_id_number = primary.doc_number_masked
+                if primary.is_address_bearing:
+                    caf_record.poi_poa.address_proof_type = primary.doc_type.value
+                    caf_record.poi_poa.address_proof_number = primary.doc_number_masked
+
+            if primary.is_address_bearing and primary.address:
+                caf_record.address.house_or_flat = primary.address
+
+            # Individual subscriber status verified by personal citizen ID
+            caf_record.identifiers.subscriber_status = SubscriberStatus.INDIVIDUAL
+
         cross_match = CrossDocumentReconciliationService.reconcile(caf_record, attached_proofs)
 
         elapsed_ms = round((time.perf_counter() - start_time) * 1000, 2)

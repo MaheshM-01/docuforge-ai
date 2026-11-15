@@ -16,6 +16,8 @@ from enterprise_kyc_extractor.models.schemas import (
     SubscriberPersonalDetails,
     AddressDetails,
     IdentityAndAddressProof,
+    POSRetailerDetails,
+    EVOfficerDetails,
     VisualEvidence,
     AuditVerification,
     AirtelCAFRecord,

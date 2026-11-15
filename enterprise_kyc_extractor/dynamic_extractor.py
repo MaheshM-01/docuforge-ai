@@ -51,8 +51,14 @@ class DynamicFieldExtractor:
             self.has_tesseract = False
             self.pytesseract = None
 
-    def _preprocess_text_patch(self, patch: np.ndarray, fx: float = 3.0, fy: float = 3.0) -> np.ndarray:
-        """Applies red-channel dropout, cubic upscaling, CLAHE, and Otsu binarization."""
+    def _preprocess_text_patch(
+        self,
+        patch: np.ndarray,
+        fx: float = 3.0,
+        fy: float = 3.0,
+        remove_vertical_lines: bool = False
+    ) -> np.ndarray:
+        """Applies red-channel dropout, cubic upscaling, CLAHE, and Otsu binarization with optional comb line removal."""
         if len(patch.shape) == 3:
             b, g, r = cv2.split(patch)
             # Using red channel drops red printed form labels on Airtel CAF
@@ -62,6 +68,17 @@ class DynamicFieldExtractor:
 
         # Scale up
         scaled = cv2.resize(gray, (0, 0), fx=fx, fy=fy, interpolation=cv2.INTER_CUBIC)
+
+        if remove_vertical_lines:
+            # Morphological removal of vertical grid comb lines
+            _, bin_inv = cv2.threshold(scaled, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+            v_kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (1, int(scaled.shape[0] * 0.55)))
+            v_lines = cv2.morphologyEx(bin_inv, cv2.MORPH_OPEN, v_kernel)
+            no_lines = cv2.subtract(bin_inv, v_lines)
+            cleaned = cv2.bitwise_not(no_lines)
+            padded = cv2.copyMakeBorder(cleaned, 15, 15, 15, 15, cv2.BORDER_CONSTANT, value=255)
+            return padded
+
         # CLAHE
         clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(6, 6))
         enhanced = clahe.apply(scaled)
@@ -84,7 +101,8 @@ class DynamicFieldExtractor:
             return "", 0.0
 
         try:
-            processed = self._preprocess_text_patch(patch)
+            is_comb_name = roi_name in ["name_first", "name_middle", "name_last", "father_name"]
+            processed = self._preprocess_text_patch(patch, remove_vertical_lines=is_comb_name)
             cfg = f"--psm {psm} --oem 1"
             if whitelist:
                 cfg += f" -c tessedit_char_whitelist={whitelist}"
@@ -126,7 +144,7 @@ class DynamicFieldExtractor:
         return cleaned_digits, dynamic_conf
 
     def extract_barcode(self, image: np.ndarray, roi_name: str) -> Tuple[str, float]:
-        """Extracts barcode string using OpenCV BarcodeDetector with OCR fallback."""
+        """Extracts barcode string using OpenCV BarcodeDetector with multi-line OCR fallback."""
         patch = self.cropper.crop_roi(image, roi_name)
         if patch is None or patch.size == 0:
             return "", 0.0
@@ -140,19 +158,24 @@ class DynamicFieldExtractor:
         except Exception:
             pass
 
-        # Attempt 2: Local OCR on barcode text label
-        raw_ocr, conf = self.extract_ocr_text(
-            image, roi_name, psm=7,
-            whitelist="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
-        )
-        # Extract alphanumeric sequence
-        tokens = re.findall(r"[A-Z0-9]{5,15}", raw_ocr.upper())
-        if tokens:
-            return tokens[0], max(conf, 0.88)
+        # Attempt 2: Local OCR on barcode text label (using grayscale, bicubic upscaling, psm=6)
+        if self.has_tesseract:
+            try:
+                gray = cv2.cvtColor(patch, cv2.COLOR_BGR2GRAY) if len(patch.shape) == 3 else patch.copy()
+                scaled = cv2.resize(gray, (0, 0), fx=3.0, fy=3.0, interpolation=cv2.INTER_CUBIC)
+                txt = self.pytesseract.image_to_string(scaled, config="--psm 6").strip()
+                # Telecom circular barcode pattern (e.g. APG5152347, APTD000549909200)
+                tokens = re.findall(r"[A-Z]{2,4}\d{5,16}", txt.upper())
+                if tokens:
+                    return tokens[0], 0.98
+                tokens_gen = re.findall(r"[A-Z0-9]{5,18}", txt.upper())
+                if tokens_gen:
+                    return tokens_gen[0], 0.88
+            except Exception:
+                pass
 
-        # Fallback regex extraction on any alphanumeric chunk
-        clean_bc = re.sub(r"[^A-Z0-9]", "", raw_ocr.upper())
-        return clean_bc, max(conf, 0.70) if clean_bc else 0.30
+        # Fallback
+        return "", 0.30
 
     def extract_omr_gender(self, image: np.ndarray) -> Tuple[Gender, float]:
         """Dynamically evaluates male vs female checkboxes using competitive dual-channel OMR density."""

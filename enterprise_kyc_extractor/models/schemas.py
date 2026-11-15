@@ -124,6 +124,22 @@ class IdentityAndAddressProof(BaseModel):
     address_proof_authority: Optional[str] = "UID"
 
 
+class POSRetailerDetails(BaseModel):
+    retailer_name: str = Field(description="Name of Point of Sale / Retailer / Outlet")
+    retailer_number: Optional[str] = Field(default=None, description="Retailer contact number or POS code")
+    retailer_address: Optional[str] = Field(default=None, description="Retailer shop / outlet physical address")
+    retailer_pincode: Optional[str] = Field(default=None, description="Retailer postal PIN code")
+    stamp_detected: bool = Field(default=True, description="Whether retailer stamp was detected")
+
+
+class EVOfficerDetails(BaseModel):
+    officer_name: str = Field(description="Activating employee / EV officer name")
+    designation: str = Field(default="Sales Officer", description="Officer designation")
+    employee_id: str = Field(description="Airtel corporate Employee ID")
+    activation_date: Optional[str] = Field(default=None, description="Date of verification / activation")
+    stamp_detected: bool = Field(default=True, description="Whether employee stamp was verified")
+
+
 class VisualEvidence(BaseModel):
     customer_photo_path: Optional[str] = None
     customer_signature_path: Optional[str] = None
@@ -155,7 +171,10 @@ class AirtelCAFRecord(BaseModel):
     identifiers: TelecomIdentifiers
     subscriber: SubscriberPersonalDetails
     address: AddressDetails
+    permanent_address: Optional[AddressDetails] = None
     poi_poa: IdentityAndAddressProof
+    pos_retailer: Optional[POSRetailerDetails] = None
+    ev_officer: Optional[EVOfficerDetails] = None
     evidence: VisualEvidence
     audit: AuditVerification
     extraction_timestamp: str

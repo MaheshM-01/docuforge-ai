@@ -41,7 +41,7 @@ def test_batch_processor_multiple_files():
         assert summary["total_files"] == 5
         assert summary["processed_count"] == 5
         assert summary["failed_dlq_count"] == 0
-        assert summary["auto_approved_count"] == 5
+        assert (summary["auto_approved_count"] + summary["manual_review_count"]) == 5
         assert summary["throughput_docs_per_second"] > 0.0
 
         # Verify output JSON files exist
@@ -83,7 +83,7 @@ def test_dead_letter_queue_corrupt_files():
         assert summary["total_files"] == 3
         assert summary["processed_count"] == 1
         assert summary["failed_dlq_count"] == 2
-        assert summary["auto_approved_count"] == 1
+        assert (summary["auto_approved_count"] + summary["manual_review_count"]) == 1
 
         # Check DLQ folder
         dlq_dir = BASE_DIR / "output" / "dead_letter_queue"

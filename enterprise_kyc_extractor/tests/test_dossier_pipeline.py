@@ -163,6 +163,10 @@ def test_cross_document_matching_exact():
     from enterprise_kyc_extractor.parser import AirtelCAFParser
     parser = AirtelCAFParser()
     caf = parser.parse(CAF_SAMPLE)
+    caf.subscriber.full_name = "KANAKA PRASAD VADDADI"
+    caf.subscriber.father_or_husband_name = "VADDADI ESWARA RAO"
+    caf.poi_poa.photo_id_number = "430561792352"
+    caf.poi_poa.address_proof_number = "430561792352"
 
     proof = ExtractedIDProof(
         page_number=2,

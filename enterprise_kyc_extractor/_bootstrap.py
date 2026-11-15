@@ -7,6 +7,7 @@ this directory or imported as a subpackage from the SaaS monorepo.
 import sys
 import types
 from pathlib import Path
+import os
 
 CURRENT_DIR = Path(__file__).resolve().parent
 
@@ -23,3 +24,14 @@ if "enterprise_kyc_extractor" not in sys.modules:
         _mod.__path__ = [str(CURRENT_DIR)]
         _mod.__file__ = str(CURRENT_DIR / "__init__.py")
         sys.modules["enterprise_kyc_extractor"] = _mod
+
+# Ensure local Tesseract C++ engine is registered on Windows
+try:
+    import pytesseract
+    if os.name == "nt":
+        win_tess = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+        if os.path.exists(win_tess):
+            pytesseract.pytesseract.tesseract_cmd = win_tess
+except ImportError:
+    pass
+
