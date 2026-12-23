@@ -3,12 +3,15 @@ DocuForge AI - Production Hardening, Upload Guard, Prebook & SPA Serving Tests
 """
 
 import fitz
+import numpy as np
 import pytest
 from starlette.testclient import TestClient
 
+import app.main as app_main
 from app.api import prebook
 from app.config import settings
 from app.core.ocr_engine import RapidOCREngine, TesseractOCREngine, get_ocr_engine
+from app.core.preprocessing import ImagePreprocessor
 from app.core.upload_guard import sanitize_upload_filename
 from app.main import app
 
@@ -214,7 +217,26 @@ def test_prebook_validation_and_isolated_persistence(client, tmp_path, monkeypat
     assert "Logistics & Supply Chain" in stats_after.json()["recent_verticals"]
 
 
-def test_spa_dist_and_api_404_routing(client):
+def test_deskew_handles_both_hough_shapes(monkeypatch):
+    prep = ImagePreprocessor()
+    blank = np.zeros((200, 300), dtype=np.uint8)
+
+    # Simulate both OpenCV shapes: (N, 4) and (N, 1, 4)
+    monkeypatch.setattr("cv2.HoughLinesP", lambda *a, **k: np.array([[10, 20, 200, 20]], dtype=np.int32))
+    out_2d, angle_2d = prep._deskew(blank)
+    assert out_2d.shape == blank.shape and angle_2d == 0.0
+
+    monkeypatch.setattr("cv2.HoughLinesP", lambda *a, **k: np.array([[[10, 20, 200, 25]]], dtype=np.int32))
+    out_3d, _ = prep._deskew(blank)
+    assert out_3d.shape == blank.shape
+
+
+def test_spa_dist_and_api_404_routing(client, tmp_path, monkeypatch):
+    fake_dist = tmp_path / "dist"
+    fake_dist.mkdir()
+    (fake_dist / "index.html").write_text("<!doctype html><title>DocuForge AI</title>", encoding="utf-8")
+    monkeypatch.setattr(app_main, "_DIST_DIR", fake_dist)
+
     assert client.get("/v1/nonexistent-endpoint").status_code == 404
     assert client.post("/v1/nonexistent-endpoint").status_code == 404
     assert client.post("/unknown-spa-post").status_code == 404
@@ -224,3 +246,8 @@ def test_spa_dist_and_api_404_routing(client):
     root_res = client.get("/")
     assert root_res.status_code == 200
     assert "DocuForge" in root_res.text or "<!doctype html>" in root_res.text.lower()
+    assert client.get("/workbench").status_code == 200
+
+    empty_dist = tmp_path / "missing_dist"
+    monkeypatch.setattr(app_main, "_DIST_DIR", empty_dist)
+    assert client.get("/").status_code == 404
