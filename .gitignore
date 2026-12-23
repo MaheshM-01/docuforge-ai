@@ -1,0 +1,99 @@
+# Python & Environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+eggs/
+*.egg
+.venv/
+venv/
+ENV/
+.pytest_cache/
+
+# IDE & OS
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Secrets & Environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ML Models & Weights (never commit multi-GB weights)
+models/*
+!models/.gitkeep
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.onnx
+*.pkl
+
+# Client Mirror & Archives
+airtel client/
+airtel client.zip
+*.zip
+*.tar.gz
+*.7z
+
+# Customer Documents, Datasets, Extracted JSONs & Ground Truth
+*.pdf
+data/training/
+data/evaluation/
+!data/evaluation/.gitkeep
+data/uploads/
+uploads/
+data/batch_8_eval/
+data/batch_15_eval/
+data/individual_caf_jsons/
+data/training_50_json_outputs/
+data/testing_30_json_outputs/
+data/samples/*.json
+data/samples/*.jpg
+data/samples/*.png
+data/samples/evidence/
+data/extracted_50_caf_records.json
+data/caf_ocr_raw_lines_cache.json
+data/json_vs_pdf_ground_truth_comparison.json
+data/egm_real_document_verification_results.json
+data/vlm_gpu_evaluation_report.json
+data/50_CAF_EXTRACTION_AND_AUDIT_REPORT.md
+
+# Evidence, Crops, Overlays & Storage
+evidence_output/
+crops/
+overlays/
+storage/
+!storage/.gitkeep
+
+# Evaluation Outputs, Logs, DBs & Scratch
+evaluation/results/*.json
+evaluation/results/*.csv
+logs/
+*.log
+*.db
+*.sqlite3
+tmp/
+temp/
+scratch/
+full_master_prompt.txt
+scratch_master_prompt.txt
+STEP8_*.md
+docker-compose.override.yml
+
+# Frontend
+frontend/node_modules/
+frontend/build/
+frontend/dist/
+frontend/.env

@@ -1,0 +1,47 @@
+name: DocuForge AI - Continuous Integration & Quality Gate
+
+on:
+  push:
+    branches: [ "main", "staging" ]
+  pull_request:
+    branches: [ "main", "staging" ]
+
+jobs:
+  test-and-lint:
+    name: Backend Test Suite & Enterprise KYC Engine Quality Gate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install System Dependencies for OpenCV & PyMuPDF
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-glx libglib2.0-0 tesseract-ocr
+
+      - name: Install Python Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install flake8 pytest pytest-cov
+
+      - name: Lint with Flake8 (Syntax Errors & Critical Violations)
+        run: |
+          # Stop build if there are Python syntax errors or undefined names
+          flake8 app tests enterprise_kyc_extractor --count --select=E9,F63,F7,F82 --show-source --statistics
+          # Warning level exit-zero checks
+          flake8 app tests enterprise_kyc_extractor --count --exit-zero --max-complexity=15 --max-line-length=127 --statistics
+
+      - name: Execute Full Pytest Suite (Core Pipeline + Enterprise KYC Appliance)
+        env:
+          PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION: "python"
+          PYTHONPATH: "."
+        run: |
+          pytest tests/test_pipeline.py tests/test_api_direct.py enterprise_kyc_extractor/tests/test_caf_parser.py -v --cov=app --cov=enterprise_kyc_extractor --cov-report=term-missing

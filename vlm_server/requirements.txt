@@ -1,0 +1,16 @@
+# Production dependencies for Azure GPU VM (Ubuntu 22.04 + CUDA 12.4+)
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+pydantic>=2.10.0
+numpy>=1.26.0,<2.2.0
+opencv-python-headless>=4.10.0
+pillow>=10.4.0
+torch>=2.5.0
+torchvision>=0.20.0
+transformers>=4.48.0
+accelerate>=1.2.0
+qwen-vl-utils>=0.0.8
+timm>=1.0.0
+einops>=0.8.0
+flash-attn>=2.7.0; sys_platform == 'linux'
+vllm>=0.7.0; sys_platform == 'linux'

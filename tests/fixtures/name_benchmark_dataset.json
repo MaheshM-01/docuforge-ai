@@ -1,0 +1,466 @@
+{
+  "dataset_version": "1.0.0",
+  "description": "Manually verified Customer Name Extraction & Validation Benchmark across 4 strict splits: development, regression, unseen_name_holdout, and unseen_template_holdout.",
+  "samples": [
+    {
+      "sample_id": "dev_01_caf_two_word",
+      "split": "development",
+      "doc_type": "airtel_caf",
+      "category": "two_word_printed",
+      "expected_name": "Ananya Sharma",
+      "expected_status": "VERIFIED",
+      "expected_components": null,
+      "cross_doc_conflict": false,
+      "pages": [
+        {
+          "page_number": 1,
+          "lines": [
+            {"text": "Customer's Name*", "confidence": 0.94, "bbox": [60, 220, 260, 245]},
+            {"text": "Ananya Sharma", "confidence": 0.96, "bbox": [310, 220, 520, 246]},
+            {"text": "Father's/Mother's Name", "confidence": 0.93, "bbox": [60, 270, 280, 295]},
+            {"text": "Ramesh Sharma", "confidence": 0.95, "bbox": [310, 270, 520, 295]}
+          ]
+        }
+      ]
+    },
+    {
+      "sample_id": "dev_02_single_word_mononym",
+      "split": "development",
+      "doc_type": "voter_id",
+      "category": "single_word_name",
+      "expected_name": "Cher",
+      "expected_status": "VERIFIED",
+      "expected_components": {"first_name": null, "middle_name": null, "last_name": null},
+      "cross_doc_conflict": false,
+      "pages": [
+        {
+          "page_number": 1,
+          "lines": [
+            {"text": "ELECTION COMMISSION OF INDIA", "confidence": 0.96, "bbox": [60, 40, 460, 70]},
+            {"text": "Elector's Name: Cher", "confidence": 0.93, "bbox": [60, 120, 340, 148]},
+            {"text": "Father's Name: John Sarkisian", "confidence": 0.94, "bbox": [60, 165, 420, 192]}
+          ]
+        }
+      ]
+    },
+    {
+      "sample_id": "dev_03_initials_hyphen_apostrophe",
+      "split": "development",
+      "doc_type": "airtel_caf",
+      "category": "initials_and_punctuation",
+      "expected_name": "Mary-Anne O'Connor",
+      "expected_status": "VERIFIED",
+      "expected_components": null,
+      "cross_doc_conflict": false,
+      "pages": [
+        {
+          "page_number": 1,
+          "lines": [
+            {"text": "Applicant Name: Mary-Anne O'Connor", "confidence": 0.92, "bbox": [60, 140, 480, 170]},
+            {"text": "Guardian Name: Patrick O'Connor", "confidence": 0.94, "bbox": [60, 190, 450, 220]}
+          ]
+        }
+      ]
+    },
+    {
+      "sample_id": "dev_04_three_word_with_initials",
+      "split": "development",
+      "doc_type": "pan_card",
+      "category": "initials_three_word",
+      "expected_name": "K. V. Subramanian",
+      "expected_status": "VERIFIED",
+      "expected_components": null,
+      "cross_doc_conflict": false,
+      "pages": [
+        {
+          "page_number": 1,
+          "lines": [
+            {"text": "INCOME TAX DEPARTMENT", "confidence": 0.97, "bbox": [50, 40, 380, 70]},
+            {"text": "K. V. Subramanian", "confidence": 0.92, "bbox": [50, 110, 320, 140]},
+            {"text": "Father's Name", "confidence": 0.94, "bbox": [50, 160, 220, 185]},
+            {"text": "Venkata Subramanian", "confidence": 0.93, "bbox": [50, 195, 340, 222]}
+          ]
+        }
+      ]
+    },
+    {
+      "sample_id": "dev_05_aadhaar_statutory_layout",
+      "split": "development",
+      "doc_type": "aadhaar_card",
+      "category": "aadhaar_layout",
+      "expected_name": "Siva Rama Krishna Rao",
+      "expected_status": "VERIFIED",
+      "expected_components": null,
+      "cross_doc_conflict": false,
+      "pages": [
+        {
+          "page_number": 1,
+          "lines": [
+            {"text": "Government of India", "confidence": 0.95, "bbox": [100, 60, 420, 90]},
+            {"text": "To", "confidence": 0.90, "bbox": [100, 140, 140, 165]},
+            {"text": "Siva Rama Krishna Rao", "confidence": 0.93, "bbox": [100, 180, 430, 210]},
+            {"text": "S/O Venkata Narayana Rao", "confidence": 0.92, "bbox": [100, 220, 450, 250]},
+            {"text": "DOB: 12/05/1984", "confidence": 0.94, "bbox": [100, 265, 290, 290]}
+          ]
+        }
+      ]
+    },
+    {
+      "sample_id": "dev_06_low_res_uncertain_ocr",
+      "split": "development",
+      "doc_type": "airtel_caf",
+      "category": "low_resolution_scan",
+      "expected_name": "Harpreet Singh Gill",
+      "expected_status": "NEEDS_REVIEW",
+      "expected_components": null,
+      "cross_doc_conflict": false,
+      "pages": [
+        {
+          "page_number": 1,
+          "lines": [
+            {"text": "Customer Name: Harpreet Singh Gill", "confidence": 0.58, "bbox": [60, 140, 470, 168]}
+          ]
+        }
+      ]
+    },
+    {
+      "sample_id": "dev_07_blank_cust_adjacent_father_only",
+      "split": "development",
+      "doc_type": "airtel_caf",
+      "category": "negative_adjacent_relation_only",
+      "expected_name": null,
+      "expected_status": "NOT_FOUND",
+      "expected_components": null,
+      "cross_doc_conflict": false,
+      "pages": [
+        {
+          "page_number": 1,
+          "lines": [
+            {"text": "Customer's Name*", "confidence": 0.91, "bbox": [60, 200, 260, 228]},
+            {"text": "Father's/Mother's/Husband's Name", "confidence": 0.92, "bbox": [60, 260, 320, 288]},
+            {"text": "Mahendra Singh", "confidence": 0.95, "bbox": [360, 260, 560, 288]},
+            {"text": "Retailer Name: Vijay Telecom", "confidence": 0.91, "bbox": [60, 720, 400, 748]}
+          ]
+        }
+      ]
+    },
+    {
+      "sample_id": "reg_01_caf_surname_first_preserved",
+      "split": "regression",
+      "doc_type": "airtel_caf",
+      "category": "order_preservation_cross_doc",
+      "expected_name": "Venkatesh Rao Malladi",
+      "expected_status": "VERIFIED",
+      "expected_components": null,
+      "cross_doc_conflict": false,
+      "pages": [
+        {
+          "page_number": 1,
+          "lines": [
+            {"text": "Customer's Name*", "confidence": 0.93, "bbox": [60, 220, 250, 245]},
+            {"text": "Venkatesh Rao Malladi", "confidence": 0.95, "bbox": [310, 220, 620, 248]}
+          ]
+        },
+        {
+          "page_number": 2,
+          "lines": [
+            {"text": "Government of India", "confidence": 0.95, "bbox": [100, 60, 420, 90]},
+            {"text": "Malladi Venkatesh Rao", "confidence": 0.91, "bbox": [100, 180, 450, 210]},
+            {"text": "S/O Late Malladi Narayana", "confidence": 0.92, "bbox": [100, 220, 480, 250]}
+          ]
+        }
+      ]
+    },
+    {
+      "sample_id": "reg_02_operator_wise_and_email_rejected",
+      "split": "regression",
+      "doc_type": "airtel_caf",
+      "category": "regression_boilerplate_rejection",
+      "expected_name": null,
+      "expected_status": "NOT_FOUND",
+      "expected_components": null,
+      "cross_doc_conflict": false,
+      "pages": [
+        {
+          "page_number": 1,
+          "lines": [
+            {"text": "Number of Mobile connections held in the name of Applicant* (Operator-wise)", "confidence": 0.90, "bbox": [50, 900, 620, 925]},
+            {"text": "Father's/Mother's/", "confidence": 0.88, "bbox": [50, 300, 220, 320]},
+            {"text": "E-maa ID", "confidence": 0.85, "bbox": [50, 355, 160, 375]}
+          ]
+        }
+      ]
+    },
+    {
+      "sample_id": "reg_03_cross_doc_material_mismatch",
+      "split": "regression",
+      "doc_type": "airtel_caf",
+      "category": "cross_doc_conflict",
+      "expected_name": "Vikram Aditya Menon",
+      "expected_status": "MISMATCH",
+      "expected_components": null,
+      "cross_doc_conflict": true,
+      "pages": [
+        {
+          "page_number": 1,
+          "lines": [
+            {"text": "Customer's Name*", "confidence": 0.94, "bbox": [60, 220, 250, 245]},
+            {"text": "Vikram Aditya Menon", "confidence": 0.96, "bbox": [310, 220, 560, 246]}
+          ]
+        },
+        {
+          "page_number": 2,
+          "lines": [
+            {"text": "Government of India", "confidence": 0.95, "bbox": [100, 60, 420, 90]},
+            {"text": "Suresh Babu Kulkarni", "confidence": 0.94, "bbox": [100, 180, 420, 210]},
+            {"text": "S/O Prakash Kulkarni", "confidence": 0.93, "bbox": [100, 220, 420, 250]}
+          ]
+        }
+      ]
+    },
+    {
+      "sample_id": "reg_04_labeled_components_passport",
+      "split": "regression",
+      "doc_type": "passport",
+      "category": "labeled_components",
+      "expected_name": "Meenakshi Sundaram",
+      "expected_status": "VERIFIED",
+      "expected_components": {"first_name": "Meenakshi", "middle_name": null, "last_name": "Sundaram"},
+      "cross_doc_conflict": false,
+      "pages": [
+        {
+          "page_number": 1,
+          "lines": [
+            {"text": "REPUBLIC OF INDIA", "confidence": 0.96, "bbox": [50, 40, 340, 70]},
+            {"text": "Given Names: Meenakshi", "confidence": 0.94, "bbox": [50, 110, 340, 138]},
+            {"text": "Surname: Sundaram", "confidence": 0.95, "bbox": [50, 150, 320, 178]}
+          ]
+        }
+      ]
+    },
+    {
+      "sample_id": "unseen_name_01_french_hyphen",
+      "split": "unseen_name_holdout",
+      "doc_type": "passport",
+      "category": "international_hyphenated",
+      "expected_name": "Jean-Luc François-Morel",
+      "expected_status": "VERIFIED",
+      "expected_components": null,
+      "cross_doc_conflict": false,
+      "pages": [
+        {
+          "page_number": 1,
+          "lines": [
+            {"text": "Full Name: Jean-Luc François-Morel", "confidence": 0.93, "bbox": [60, 120, 480, 150]},
+            {"text": "Father's Name: Henri Morel", "confidence": 0.94, "bbox": [60, 170, 400, 198]}
+          ]
+        }
+      ]
+    },
+    {
+      "sample_id": "unseen_name_02_arabic_prefix_apostrophe",
+      "split": "unseen_name_holdout",
+      "doc_type": "airtel_caf",
+      "category": "international_multi_word",
+      "expected_name": "Abdullah Al-Mansoor ibn Tariq",
+      "expected_status": "VERIFIED",
+      "expected_components": null,
+      "cross_doc_conflict": false,
+      "pages": [
+        {
+          "page_number": 1,
+          "lines": [
+            {"text": "Applicant Legal Name: Abdullah Al-Mansoor ibn Tariq", "confidence": 0.91, "bbox": [60, 130, 620, 160]},
+            {"text": "Authorized Signatory: Imran Khan", "confidence": 0.93, "bbox": [60, 700, 420, 730]}
+          ]
+        }
+      ]
+    },
+    {
+      "sample_id": "unseen_name_03_single_word_tamil_origin",
+      "split": "unseen_name_holdout",
+      "doc_type": "aadhaar_card",
+      "category": "single_word_name",
+      "expected_name": "Elango",
+      "expected_status": "VERIFIED",
+      "expected_components": {"first_name": null, "middle_name": null, "last_name": null},
+      "cross_doc_conflict": false,
+      "pages": [
+        {
+          "page_number": 1,
+          "lines": [
+            {"text": "Unique Identification Authority of India", "confidence": 0.96, "bbox": [80, 50, 500, 80]},
+            {"text": "Elango", "confidence": 0.92, "bbox": [80, 150, 210, 178]},
+            {"text": "S/O Muthukumar", "confidence": 0.93, "bbox": [80, 190, 310, 218]}
+          ]
+        }
+      ]
+    },
+    {
+      "sample_id": "unseen_name_04_ocr_digit_confusion",
+      "split": "unseen_name_holdout",
+      "doc_type": "voter_id",
+      "category": "ocr_confusion_review",
+      "expected_name": "B. R. D'Souza",
+      "expected_status": "NEEDS_REVIEW",
+      "expected_components": null,
+      "cross_doc_conflict": false,
+      "pages": [
+        {
+          "page_number": 1,
+          "lines": [],
+          "low_confidence_lines": [
+            {"text": "Elector's Name: B. R. D'Souza", "confidence": 0.44, "bbox": [60, 150, 420, 178]}
+          ]
+        }
+      ]
+    },
+    {
+      "sample_id": "unseen_name_05_devanagari_unicode",
+      "split": "unseen_name_holdout",
+      "doc_type": "aadhaar_card",
+      "category": "non_latin_unicode_script",
+      "expected_name": "राजेश कुमार शर्मा",
+      "expected_status": "NEEDS_REVIEW",
+      "expected_components": null,
+      "cross_doc_conflict": false,
+      "pages": [
+        {
+          "page_number": 1,
+          "lines": [
+            {"text": "Unique Identification Authority of India", "confidence": 0.95, "bbox": [80, 50, 500, 80]},
+            {"text": "राजेश कुमार शर्मा", "confidence": 0.89, "bbox": [80, 140, 350, 172]},
+            {"text": "DOB: 04/09/1990", "confidence": 0.94, "bbox": [80, 185, 290, 212]}
+          ]
+        }
+      ]
+    },
+    {
+      "sample_id": "unseen_name_06_similar_conflicting_proof",
+      "split": "unseen_name_holdout",
+      "doc_type": "airtel_caf",
+      "category": "similar_names_conflict",
+      "expected_name": "Kavitha Narasimhan",
+      "expected_status": "MISMATCH",
+      "expected_components": null,
+      "cross_doc_conflict": true,
+      "pages": [
+        {
+          "page_number": 1,
+          "lines": [
+            {"text": "Customer Name: Kavitha Narasimhan", "confidence": 0.93, "bbox": [60, 180, 450, 208]}
+          ]
+        },
+        {
+          "page_number": 2,
+          "lines": [
+            {"text": "Government of India", "confidence": 0.95, "bbox": [100, 50, 420, 80]},
+            {"text": "Sunitha Balasubramanian", "confidence": 0.93, "bbox": [100, 150, 440, 178]},
+            {"text": "W/O Ravi Balasubramanian", "confidence": 0.92, "bbox": [100, 190, 430, 218]}
+          ]
+        }
+      ]
+    },
+    {
+      "sample_id": "unseen_tpl_01_insurance_claim",
+      "split": "unseen_template_holdout",
+      "doc_type": "unknown_document",
+      "category": "unseen_template_policyholder",
+      "expected_name": "Dr. Priya S. Venkataraman",
+      "expected_status": "VERIFIED",
+      "expected_components": null,
+      "cross_doc_conflict": false,
+      "pages": [
+        {
+          "page_number": 1,
+          "lines": [
+            {"text": "HEALTH INSURANCE CLAIM SUMMARY", "confidence": 0.97, "bbox": [50, 40, 520, 72]},
+            {"text": "Policyholder Name | Dr. Priya S. Venkataraman", "confidence": 0.91, "bbox": [50, 120, 560, 150]},
+            {"text": "Nominee Name | Karthik Venkataraman", "confidence": 0.92, "bbox": [50, 165, 480, 195]}
+          ]
+        }
+      ]
+    },
+    {
+      "sample_id": "unseen_tpl_02_hospital_intake_labeled_parts",
+      "split": "unseen_template_holdout",
+      "doc_type": "unknown_document",
+      "category": "unseen_template_components",
+      "expected_name": "Carlos Eduardo Mendoza-Ruiz",
+      "expected_status": "VERIFIED",
+      "expected_components": {"first_name": "Carlos", "middle_name": "Eduardo", "last_name": "Mendoza-Ruiz"},
+      "cross_doc_conflict": false,
+      "pages": [
+        {
+          "page_number": 1,
+          "lines": [
+            {"text": "CITY GENERAL HOSPITAL INTAKE", "confidence": 0.96, "bbox": [50, 40, 460, 70]},
+            {"text": "First Name: Carlos", "confidence": 0.93, "bbox": [50, 110, 290, 136]},
+            {"text": "Middle Name: Eduardo", "confidence": 0.92, "bbox": [50, 145, 310, 171]},
+            {"text": "Last Name: Mendoza-Ruiz", "confidence": 0.91, "bbox": [50, 180, 350, 206]},
+            {"text": "Guardian Name: Elena Ruiz", "confidence": 0.94, "bbox": [50, 240, 380, 266]}
+          ]
+        }
+      ]
+    },
+    {
+      "sample_id": "unseen_tpl_03_university_spanish_four_words",
+      "split": "unseen_template_holdout",
+      "doc_type": "unknown_document",
+      "category": "unseen_template_four_word",
+      "expected_name": "Maria Del Carmen Garcia",
+      "expected_status": "VERIFIED",
+      "expected_components": {"first_name": null, "middle_name": null, "last_name": null},
+      "cross_doc_conflict": false,
+      "pages": [
+        {
+          "page_number": 1,
+          "lines": [
+            {"text": "UNIVERSITY ENROLLMENT CERTIFICATE", "confidence": 0.96, "bbox": [50, 40, 520, 72]},
+            {"text": "Legal Name - Maria Del Carmen Garcia", "confidence": 0.90, "bbox": [50, 120, 510, 148]},
+            {"text": "Advisor: Prof. Alan Turing", "confidence": 0.92, "bbox": [50, 170, 380, 198]}
+          ]
+        }
+      ]
+    },
+    {
+      "sample_id": "unseen_tpl_04_utility_printed_image_ocr",
+      "split": "unseen_template_holdout",
+      "doc_type": "unknown_document",
+      "category": "unseen_template_live_ocr_render",
+      "expected_name": "Sanjay R. Deshmukh",
+      "expected_status": "VERIFIED",
+      "expected_components": null,
+      "cross_doc_conflict": false,
+      "render_live_image": {
+        "width": 1100,
+        "height": 650,
+        "lines": [
+          {"text": "MUNICIPAL WATER UTILITY CONNECTION", "x": 60, "y": 80, "scale": 0.9, "thickness": 2},
+          {"text": "Account Holder Name: Sanjay R. Deshmukh", "x": 60, "y": 190, "scale": 0.85, "thickness": 2},
+          {"text": "Witness Name: Mohan Lal", "x": 60, "y": 290, "scale": 0.8, "thickness": 2}
+        ]
+      }
+    },
+    {
+      "sample_id": "unseen_tpl_05_invoice_company_only",
+      "split": "unseen_template_holdout",
+      "doc_type": "invoice",
+      "category": "negative_non_customer_company",
+      "expected_name": null,
+      "expected_status": "NOT_FOUND",
+      "expected_components": null,
+      "cross_doc_conflict": false,
+      "pages": [
+        {
+          "page_number": 1,
+          "lines": [
+            {"text": "TAX INVOICE", "confidence": 0.97, "bbox": [50, 40, 220, 68]},
+            {"text": "Supplier Name: Apex Cloud Systems Pvt Ltd", "confidence": 0.95, "bbox": [50, 100, 480, 128]},
+            {"text": "Authorized Signatory: Ravi Kiran", "confidence": 0.94, "bbox": [50, 520, 420, 548]}
+          ]
+        }
+      ]
+    }
+  ]
+}
