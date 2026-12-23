@@ -20,14 +20,11 @@ class PDFIntelligenceEngine:
         self.dpi = dpi
 
     def extract_vector_text(self, pdf_path: str, page_num: int) -> List[OCRLine]:
-        doc = fitz.open(pdf_path)
-        if page_num < 1 or page_num > len(doc):
-            doc.close()
-            raise IndexError(f"Page {page_num} out of bounds (total: {len(doc)})")
-
-        page = doc[page_num - 1]
-        text_dict = page.get_text("dict", flags=fitz.TEXT_PRESERVE_WHITESPACE)
-        doc.close()
+        with fitz.open(pdf_path) as doc:
+            if page_num < 1 or page_num > len(doc):
+                raise IndexError(f"Page {page_num} out of bounds (total: {len(doc)})")
+            page = doc[page_num - 1]
+            text_dict = page.get_text("dict", flags=fitz.TEXT_PRESERVE_WHITESPACE)
 
         extracted_lines: List[OCRLine] = []
         line_idx = 0
@@ -72,18 +69,15 @@ class PDFIntelligenceEngine:
         return extracted_lines
 
     def render_page_to_numpy(self, pdf_path: str, page_num: int) -> np.ndarray:
-        doc = fitz.open(pdf_path)
-        if page_num < 1 or page_num > len(doc):
-            doc.close()
-            raise IndexError(f"Page {page_num} out of bounds for rendering")
+        with fitz.open(pdf_path) as doc:
+            if page_num < 1 or page_num > len(doc):
+                raise IndexError(f"Page {page_num} out of bounds for rendering (total: {len(doc)})")
+            page = doc[page_num - 1]
+            zoom = self.dpi / 72.0
+            matrix = fitz.Matrix(zoom, zoom)
+            pix = page.get_pixmap(matrix=matrix, alpha=False)
+            img_np = np.frombuffer(pix.samples, dtype=np.uint8).reshape((pix.height, pix.width, 3)).copy()
 
-        page = doc[page_num - 1]
-        zoom = self.dpi / 72.0
-        matrix = fitz.Matrix(zoom, zoom)
-        pix = page.get_pixmap(matrix=matrix, alpha=False)
-        doc.close()
-
-        img_np = np.frombuffer(pix.samples, dtype=np.uint8).reshape((pix.height, pix.width, 3))
         # Convert RGB to BGR for OpenCV compatibility
         return img_np[:, :, ::-1].copy()
 
@@ -94,27 +88,25 @@ class PDFIntelligenceEngine:
         bbox: BoundingBox,
         padding: int = 8
     ) -> Image.Image:
-        doc = fitz.open(pdf_path)
-        page = doc[page_num - 1]
-
-        rect = fitz.Rect(
-            max(0, bbox.x1 - padding),
-            max(0, bbox.y1 - padding),
-            min(page.rect.width, bbox.x2 + padding),
-            min(page.rect.height, bbox.y2 + padding)
-        )
-
-        zoom = self.dpi / 72.0
-        matrix = fitz.Matrix(zoom, zoom)
-        pix = page.get_pixmap(matrix=matrix, clip=rect, alpha=False)
-        doc.close()
-
-        return Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
+        with fitz.open(pdf_path) as doc:
+            if page_num < 1 or page_num > len(doc):
+                raise IndexError(f"Page {page_num} out of bounds for crop")
+            page = doc[page_num - 1]
+            rect = fitz.Rect(
+                max(0, bbox.x1 - padding),
+                max(0, bbox.y1 - padding),
+                min(page.rect.width, bbox.x2 + padding),
+                min(page.rect.height, bbox.y2 + padding)
+            )
+            zoom = self.dpi / 72.0
+            matrix = fitz.Matrix(zoom, zoom)
+            pix = page.get_pixmap(matrix=matrix, clip=rect, alpha=False)
+            return Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
 
     def get_page_dimensions(self, pdf_path: str, page_num: int) -> Tuple[float, float]:
-        doc = fitz.open(pdf_path)
-        page = doc[page_num - 1]
-        w, h = float(page.rect.width), float(page.rect.height)
-        doc.close()
-        return w, h
+        with fitz.open(pdf_path) as doc:
+            if page_num < 1 or page_num > len(doc):
+                raise IndexError(f"Page {page_num} out of bounds")
+            page = doc[page_num - 1]
+            return float(page.rect.width), float(page.rect.height)
 

@@ -3,7 +3,20 @@
 # Built for High-Throughput (30k docs/day), Zero-Cloud LLM On-Premise Execution
 # =========================================================================
 
-# Stage 1: Dependency Builder
+# Stage 1: Frontend Vite Builder
+FROM node:22-slim AS frontend-builder
+
+WORKDIR /frontend
+
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY index.html tsconfig.json vite.config.ts ./
+COPY src ./src
+RUN npm run build
+
+
+# Stage 2: Python Dependency Builder
 FROM python:3.11-slim-bookworm AS builder
 
 ENV PYTHONUNBUFFERED=1 \
@@ -22,7 +35,7 @@ COPY requirements.txt .
 RUN pip install --prefix=/install -r requirements.txt
 
 
-# Stage 2: Production Runtime Appliance
+# Stage 3: Production Runtime Appliance
 FROM python:3.11-slim-bookworm AS runtime
 
 ENV PYTHONUNBUFFERED=1 \
@@ -30,7 +43,8 @@ ENV PYTHONUNBUFFERED=1 \
     DEBIAN_FRONTEND=noninteractive \
     PYTHONPATH=/app \
     PORT=8000 \
-    APP_ENV=production
+    ENVIRONMENT=production \
+    WEB_CONCURRENCY=4
 
 WORKDIR /app
 
@@ -60,22 +74,21 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy pre-compiled Python wheels from builder
+# Copy pre-compiled Python wheels and built React SPA bundle
 COPY --from=builder /install /usr/local
 
 # Create dedicated non-root application user
 RUN groupadd -g 10001 docuforge && \
     useradd -u 10001 -g docuforge -s /bin/bash -m docuforge
 
-# Copy application source code
+# Copy application source code and compiled frontend bundle
 COPY . /app
+COPY --from=frontend-builder /frontend/dist /app/dist
 
 # Create and grant permissions for runtime storage directories
 RUN mkdir -p \
     /app/data/uploads \
-    /app/enterprise_kyc_extractor/output/evidence \
-    /app/enterprise_kyc_extractor/output/json \
-    /app/enterprise_kyc_extractor/uploads \
+    /app/models/.paddleocr \
     && chmod +x /app/entrypoint.sh \
     && chown -R docuforge:docuforge /app
 
@@ -85,8 +98,8 @@ EXPOSE 8000
 
 # Container Liveness & Readiness Healthcheck
 HEALTHCHECK --interval=20s --timeout=5s --start-period=15s --retries=3 \
-    CMD curl -f http://localhost:8000/api/v1/health || exit 1
+    CMD sh -c 'curl -f http://localhost:${PORT:-8000}/health || exit 1'
 
 ENTRYPOINT ["/app/entrypoint.sh"]
 
-CMD ["uvicorn", "enterprise_kyc_extractor.api:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "4"]
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers ${WEB_CONCURRENCY:-4}"]

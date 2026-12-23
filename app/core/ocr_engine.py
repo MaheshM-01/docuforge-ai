@@ -1,25 +1,21 @@
 """
 DocuForge AI - Modular OCR Subsystem
-Provides an abstract base interface and production PaddleOCR implementation with lazy loading.
+Provides a thread-safe BaseOCREngine interface with RapidOCR ONNX primary runtime,
+optional PaddleOCR/Tesseract backends driven by settings.OCR_ENGINE_TYPE, and clean fallback.
 """
 
-import os
 from abc import ABC, abstractmethod
 import logging
-from typing import List, Optional
+import os
+from pathlib import Path
+import threading
+from typing import Any, List, Optional, Sequence
 import numpy as np
 
-# Ensure protobuf compatibility and local models directory
 os.environ.setdefault("PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION", "python")
 
 from app.config import settings
 from app.models.document import BoundingBox, OCRLine
-
-# Direct Paddle cache into local workspace models directory to avoid permissions issues
-local_models_dir = settings.BASE_DIR / "models" / ".paddleocr"
-local_models_dir.mkdir(parents=True, exist_ok=True)
-os.environ["PADDLEOCR_HOME"] = str(local_models_dir)
-os.environ["PADDLE_HOME"] = str(local_models_dir)
 
 logger = logging.getLogger("DocuForge.OCR")
 
@@ -31,9 +27,70 @@ class BaseOCREngine(ABC):
         pass
 
 
+def _build_ocr_line(
+    polygon: Sequence[Sequence[float]],
+    text: str,
+    confidence: float,
+    page_num: int,
+    line_index: int,
+) -> Optional[OCRLine]:
+    clean = str(text).strip()
+    if not clean:
+        return None
+    xs = [float(p[0]) for p in polygon]
+    ys = [float(p[1]) for p in polygon]
+    return OCRLine(
+        text=clean,
+        confidence=round(float(confidence), 4),
+        bbox=BoundingBox(x1=min(xs), y1=min(ys), x2=max(xs), y2=max(ys)),
+        polygon=[[round(float(p[0]), 2), round(float(p[1]), 2)] for p in polygon],
+        page=page_num,
+        line_index=line_index,
+        origin="ocr",
+    )
+
+
+class RapidOCREngine(BaseOCREngine):
+    _instance: Optional["RapidOCREngine"] = None
+    _instance_lock = threading.Lock()
+
+    def __init__(self):
+        self._model: Optional[Any] = None
+        self._model_lock = threading.Lock()
+
+    @classmethod
+    def get_instance(cls) -> "RapidOCREngine":
+        if cls._instance is None:
+            with cls._instance_lock:
+                if cls._instance is None:
+                    cls._instance = cls()
+        return cls._instance
+
+    def _get_model(self):
+        if self._model is None:
+            with self._model_lock:
+                if self._model is None:
+                    logger.info("Lazy initializing RapidOCR ONNX engine")
+                    from rapidocr_onnxruntime import RapidOCR
+                    self._model = RapidOCR()
+        return self._model
+
+    def recognize(self, image: np.ndarray, page_num: int = 1) -> List[OCRLine]:
+        if image is None or image.size == 0:
+            return []
+        model = self._get_model()
+        rapid_res, _ = model(image)
+        extracted: List[OCRLine] = []
+        for idx, item in enumerate(rapid_res or []):
+            line = _build_ocr_line(item[0], item[1], item[2], page_num, idx)
+            if line is not None:
+                extracted.append(line)
+        return extracted
+
+
 class PaddleOCREngine(BaseOCREngine):
     _instance: Optional["PaddleOCREngine"] = None
-    _model: Optional[object] = None
+    _instance_lock = threading.Lock()
 
     def __init__(
         self,
@@ -44,27 +101,45 @@ class PaddleOCREngine(BaseOCREngine):
         self.lang = lang
         self.use_gpu = use_gpu
         self.use_angle_cls = use_angle_cls
+        self._model: Optional[Any] = None
+        self._model_lock = threading.Lock()
 
     @classmethod
     def get_instance(cls) -> "PaddleOCREngine":
         if cls._instance is None:
-            cls._instance = cls()
+            with cls._instance_lock:
+                if cls._instance is None:
+                    cls._instance = cls()
         return cls._instance
+
+    @staticmethod
+    def _ensure_cache_dirs() -> None:
+        local_models_dir: Path = settings.BASE_DIR / "models" / ".paddleocr"
+        local_models_dir.mkdir(parents=True, exist_ok=True)
+        os.environ.setdefault("PADDLEOCR_HOME", str(local_models_dir))
+        os.environ.setdefault("PADDLE_HOME", str(local_models_dir))
 
     def _get_model(self):
         if self._model is None:
-            logger.info(f"Lazy initializing PaddleOCR (lang={self.lang}, gpu={self.use_gpu})")
-            from paddleocr import PaddleOCR
-            self._model = PaddleOCR(
-                use_angle_cls=self.use_angle_cls,
-                lang=self.lang,
-                use_gpu=self.use_gpu,
-                show_log=False,
-                det_db_thresh=settings.OCR_DET_DB_THRESH,
-                det_db_box_thresh=settings.OCR_DET_DB_BOX_THRESH,
-                rec_batch_num=settings.OCR_REC_BATCH_NUM,
-                max_text_length=settings.OCR_MAX_TEXT_LENGTH,
-            )
+            with self._model_lock:
+                if self._model is None:
+                    logger.info(f"Lazy initializing PaddleOCR (lang={self.lang}, gpu={self.use_gpu})")
+                    self._ensure_cache_dirs()
+                    try:
+                        from paddleocr import PaddleOCR
+                        self._model = PaddleOCR(
+                            use_angle_cls=self.use_angle_cls,
+                            lang=self.lang,
+                            use_gpu=self.use_gpu,
+                            show_log=False,
+                            det_db_thresh=settings.OCR_DET_DB_THRESH,
+                            det_db_box_thresh=settings.OCR_DET_DB_BOX_THRESH,
+                            rec_batch_num=settings.OCR_REC_BATCH_NUM,
+                            max_text_length=settings.OCR_MAX_TEXT_LENGTH,
+                        )
+                    except (ImportError, ValueError, OSError, RuntimeError) as exc:
+                        logger.warning("PaddleOCR unavailable (%s); falling back cleanly to RapidOCR.", exc)
+                        self._model = RapidOCREngine.get_instance()
         return self._model
 
     def recognize(self, image: np.ndarray, page_num: int = 1) -> List[OCRLine]:
@@ -72,45 +147,64 @@ class PaddleOCREngine(BaseOCREngine):
             return []
 
         model = self._get_model()
+        if isinstance(model, RapidOCREngine):
+            return model.recognize(image, page_num=page_num)
+
         results = model.ocr(image, cls=self.use_angle_cls)
+        if not results or not results[0]:
+            return []
 
         extracted_lines: List[OCRLine] = []
-        if not results or not results[0]:
-            return extracted_lines
-
         for idx, line_data in enumerate(results[0]):
-            polygon = line_data[0]  # [[x1,y1], [x2,y2], [x3,y3], [x4,y4]]
-            text = line_data[1][0].strip()
-            confidence = float(line_data[1][1])
-
-            if not text:
-                continue
-
-            x_coords = [p[0] for p in polygon]
-            y_coords = [p[1] for p in polygon]
-
-            bbox = BoundingBox(
-                x1=min(x_coords),
-                y1=min(y_coords),
-                x2=max(x_coords),
-                y2=max(y_coords)
-            )
-
-            extracted_lines.append(
-                OCRLine(
-                    text=text,
-                    confidence=round(confidence, 4),
-                    bbox=bbox,
-                    polygon=[[round(p[0], 2), round(p[1], 2)] for p in polygon],
-                    page=page_num,
-                    line_index=idx,
-                    origin="ocr"
-                )
-            )
-
+            line = _build_ocr_line(line_data[0], line_data[1][0], line_data[1][1], page_num, idx)
+            if line is not None:
+                extracted_lines.append(line)
         return extracted_lines
 
 
+class TesseractOCREngine(BaseOCREngine):
+    _instance: Optional["TesseractOCREngine"] = None
+    _instance_lock = threading.Lock()
+
+    @classmethod
+    def get_instance(cls) -> "TesseractOCREngine":
+        if cls._instance is None:
+            with cls._instance_lock:
+                if cls._instance is None:
+                    cls._instance = cls()
+        return cls._instance
+
+    def recognize(self, image: np.ndarray, page_num: int = 1) -> List[OCRLine]:
+        if image is None or image.size == 0:
+            return []
+        try:
+            import pytesseract
+            data = pytesseract.image_to_data(image, output_type=pytesseract.Output.DICT)
+        except Exception as exc:
+            logger.warning("Tesseract unavailable (%s); falling back to RapidOCR.", exc)
+            return RapidOCREngine.get_instance().recognize(image, page_num=page_num)
+
+        extracted: List[OCRLine] = []
+        n = len(data.get("text", []))
+        for idx in range(n):
+            txt = (data["text"][idx] or "").strip()
+            if not txt:
+                continue
+            x, y, w, h = data["left"][idx], data["top"][idx], data["width"][idx], data["height"][idx]
+            conf_raw = float(data["conf"][idx]) if str(data["conf"][idx]) not in {"-1", ""} else 0.0
+            conf = max(0.0, min(1.0, conf_raw / 100.0))
+            poly = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]
+            line = _build_ocr_line(poly, txt, conf, page_num, len(extracted))
+            if line is not None:
+                extracted.append(line)
+        return extracted
+
+
 def get_ocr_engine() -> BaseOCREngine:
-    """Factory function for acquiring the configured OCR engine."""
-    return PaddleOCREngine.get_instance()
+    """Factory function honoring settings.OCR_ENGINE_TYPE cleanly."""
+    engine_type = (settings.OCR_ENGINE_TYPE or "rapidocr").strip().lower()
+    if engine_type == "paddleocr":
+        return PaddleOCREngine.get_instance()
+    if engine_type in {"tesseract", "tesseract_cpp"}:
+        return TesseractOCREngine.get_instance()
+    return RapidOCREngine.get_instance()

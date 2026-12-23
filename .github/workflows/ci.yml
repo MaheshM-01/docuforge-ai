@@ -7,8 +7,8 @@ on:
     branches: [ "main", "staging" ]
 
 jobs:
-  test-and-lint:
-    name: Backend Test Suite & Enterprise KYC Engine Quality Gate
+  backend-ci:
+    name: Backend Lint & Test Suite
     runs-on: ubuntu-latest
 
     steps:
@@ -24,7 +24,7 @@ jobs:
       - name: Install System Dependencies for OpenCV & PyMuPDF
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgl1-mesa-glx libglib2.0-0 tesseract-ocr
+          sudo apt-get install -y libgl1 libglib2.0-0 tesseract-ocr libzbar0
 
       - name: Install Python Dependencies
         run: |
@@ -32,16 +32,39 @@ jobs:
           pip install -r requirements.txt
           pip install flake8 pytest pytest-cov
 
-      - name: Lint with Flake8 (Syntax Errors & Critical Violations)
+      - name: Lint with Flake8 (Syntax Errors & Undefined Names)
         run: |
-          # Stop build if there are Python syntax errors or undefined names
-          flake8 app tests enterprise_kyc_extractor --count --select=E9,F63,F7,F82 --show-source --statistics
-          # Warning level exit-zero checks
-          flake8 app tests enterprise_kyc_extractor --count --exit-zero --max-complexity=15 --max-line-length=127 --statistics
+          flake8 app tests --count --select=E9,F63,F7,F82 --show-source --statistics
+          flake8 app tests --count --exit-zero --max-complexity=15 --max-line-length=127 --statistics
 
-      - name: Execute Full Pytest Suite (Core Pipeline + Enterprise KYC Appliance)
+      - name: Execute Full Backend Test Suite
         env:
           PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION: "python"
           PYTHONPATH: "."
         run: |
-          pytest tests/test_pipeline.py tests/test_api_direct.py enterprise_kyc_extractor/tests/test_caf_parser.py -v --cov=app --cov=enterprise_kyc_extractor --cov-report=term-missing
+          pytest tests/ -v --cov=app --cov-report=term-missing
+
+  frontend-ci:
+    name: Frontend Typecheck, Lint & Production Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: TypeScript & ESLint Check
+        run: |
+          npx tsc --noEmit
+          npm run lint
+
+      - name: Build Production Bundle
+        run: npm run build
