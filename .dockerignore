@@ -1,0 +1,53 @@
+# Git & VCS
+.git/
+.gitignore
+
+# Python Caches & Environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+ENV/
+
+# Node & Frontend build artifacts (rebuilt cleanly in Docker)
+node_modules/
+dist/
+playwright-report/
+.playwright-cli/
+test-results/
+
+# Local archives & reference snapshots
+archive/
+.aistudio/
+frontend ai doc intelligence/
+*.zip
+tests/
+evaluation/
+workflows/
+
+# Pytest & Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# Local databases & uploads (mounted via Docker volumes)
+*.db
+*.sqlite
+data/uploads/*
+!data/uploads/.gitkeep
+data/prebookings.jsonl
+
+# IDEs & Editor configs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment secrets
+.env
+.env.local

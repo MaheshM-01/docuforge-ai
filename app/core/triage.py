@@ -34,59 +34,56 @@ class DocumentTriageEngine:
             raise ValueError(f"Unsupported file format: '{suffix}'")
 
     def _triage_pdf(self, path: Path) -> DocumentTriageResult:
-        doc = fitz.open(str(path))
-        page_count = len(doc)
-
         total_characters = 0
         total_images = 0
         total_image_area_ratio = 0.0
         pages_with_vector_text = 0
         pages_with_vector_tables = 0
 
-        for page in doc:
-            # 1. Text Layer Analysis
-            text = page.get_text("text").strip()
-            char_count = len(text)
-            total_characters += char_count
-            if char_count > 60:
-                pages_with_vector_text += 1
+        with fitz.open(str(path)) as doc:
+            page_count = len(doc)
+            for page in doc:
+                # 1. Text Layer Analysis
+                text = page.get_text("text").strip()
+                char_count = len(text)
+                total_characters += char_count
+                if char_count > 60:
+                    pages_with_vector_text += 1
 
-            # 2. Raster Image Coverage
-            image_list = page.get_images(full=True)
-            total_images += len(image_list)
+                # 2. Raster Image Coverage
+                image_list = page.get_images(full=True)
+                total_images += len(image_list)
 
-            page_rect = page.rect
-            page_area = max(1.0, page_rect.width * page_rect.height)
-            accumulated_img_area = 0.0
+                page_rect = page.rect
+                page_area = max(1.0, page_rect.width * page_rect.height)
+                accumulated_img_area = 0.0
 
-            for img_info in image_list:
-                xref = img_info[0]
-                try:
-                    rects = page.get_image_rects(xref)
-                    for r in rects:
-                        accumulated_img_area += (r.width * r.height)
-                except Exception as ex:
-                    logger.debug(f"Could not compute rect for image xref {xref}: {ex}")
+                for img_info in image_list:
+                    xref = img_info[0]
+                    try:
+                        rects = page.get_image_rects(xref)
+                        for r in rects:
+                            accumulated_img_area += (r.width * r.height)
+                    except Exception as ex:
+                        logger.debug(f"Could not compute rect for image xref {xref}: {ex}")
 
-            total_image_area_ratio += (accumulated_img_area / page_area)
+                total_image_area_ratio += (accumulated_img_area / page_area)
 
-            # 3. Vector Table Lines
-            drawings = page.get_drawings()
-            h_lines = 0
-            v_lines = 0
-            for item in drawings:
-                for sub in item.get("items", []):
-                    if sub[0] == "l":  # Line
-                        p1, p2 = sub[1], sub[2]
-                        if abs(p1.y - p2.y) < 2.0 and abs(p1.x - p2.x) > 25.0:
-                            h_lines += 1
-                        elif abs(p1.x - p2.x) < 2.0 and abs(p1.y - p2.y) > 25.0:
-                            v_lines += 1
+                # 3. Vector Table Lines
+                drawings = page.get_drawings()
+                h_lines = 0
+                v_lines = 0
+                for item in drawings:
+                    for sub in item.get("items", []):
+                        if sub[0] == "l":  # Line
+                            p1, p2 = sub[1], sub[2]
+                            if abs(p1.y - p2.y) < 2.0 and abs(p1.x - p2.x) > 25.0:
+                                h_lines += 1
+                            elif abs(p1.x - p2.x) < 2.0 and abs(p1.y - p2.y) > 25.0:
+                                v_lines += 1
 
-            if h_lines >= 4 and v_lines >= 2:
-                pages_with_vector_tables += 1
-
-        doc.close()
+                if h_lines >= 4 and v_lines >= 2:
+                    pages_with_vector_tables += 1
 
         avg_char_density = total_characters / max(1, page_count)
         avg_img_ratio = min(1.0, total_image_area_ratio / max(1, page_count))

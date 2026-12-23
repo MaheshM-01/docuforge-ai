@@ -75,21 +75,22 @@ class DocuForgePipeline:
         # -------------------------------------------------------------
         if is_pdf:
             for p_num in range(1, triage.page_count + 1):
-                w, h = self.pdf_engine.get_page_dimensions(str(path), p_num)
-                page_dimensions.append((w, h))
-
                 if not triage.needs_ocr:
-                    # Digital PDF: extract vector text layer
+                    # Digital PDF: extract native vector text layer in PDF point coordinates (72 DPI)
+                    w, h = self.pdf_engine.get_page_dimensions(str(path), p_num)
+                    page_dimensions.append((w, h))
                     lines = self.pdf_engine.extract_vector_text(str(path), p_num)
                     raw_pages_lines.append(lines)
                 else:
-                    # Scanned or Hybrid PDF: render raster page -> preprocess -> OCR
+                    # Scanned or Hybrid PDF: render raster page -> preprocess -> OCR (pixel coordinates)
                     img = self.pdf_engine.render_page_to_numpy(str(path), p_num)
                     if triage.needs_preprocessing:
                         img, prep_steps = self.preprocessor.process(img)
                         for s in prep_steps:
                             if s not in pipeline_steps:
                                 pipeline_steps.append(f"preprocess:{s}")
+                    h_px, w_px = img.shape[:2]
+                    page_dimensions.append((float(w_px), float(h_px)))
                     lines = self.ocr_engine.recognize(img, page_num=p_num)
                     raw_pages_lines.append(lines)
             pipeline_steps.append("vector_extract" if not triage.needs_ocr else "ocr_render")

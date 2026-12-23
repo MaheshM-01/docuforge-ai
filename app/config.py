@@ -37,21 +37,21 @@ class AppSettings(BaseSettings):
     # Server Options
     HOST: str = "0.0.0.0"
     PORT: int = 8000
-    CORS_ORIGINS: List[str] = [
-        "http://localhost:3000",
-        "http://localhost:5173",
-        "https://*.vercel.app",
-        "*"
-    ]
+    CORS_ORIGINS: List[str] = Field(
+        default_factory=list,
+        description="Explicit allowed cross-origin URLs in production; localhost dev origins auto-enabled outside production.",
+    )
 
     # Storage & Workspace Paths
     BASE_DIR: Path = Path(__file__).resolve().parent.parent
     UPLOAD_DIR: Path = BASE_DIR / "data" / "uploads"
     SAMPLES_DIR: Path = BASE_DIR / "data" / "samples"
     MAX_UPLOAD_SIZE_MB: int = 35
+    MAX_PDF_PAGES: int = 50
+    MAX_IMAGE_PIXELS: int = 40_000_000
 
     # OCR Subsystem Options
-    OCR_ENGINE_TYPE: str = Field(default="paddleocr", description="paddleocr | mock | oxr_adapter")
+    OCR_ENGINE_TYPE: str = Field(default="rapidocr", description="rapidocr | paddleocr | tesseract")
     OCR_LANG: str = "en"
     OCR_USE_GPU: bool = False
     OCR_USE_ANGLE_CLS: bool = True
@@ -85,4 +85,3 @@ class AppSettings(BaseSettings):
 
 
 settings = AppSettings()
-settings.init_directories()

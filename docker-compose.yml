@@ -1,1 +1,40 @@
+version: '3.8'
 
+services:
+  # =========================================================================
+  # DocuForge AI — Universal Multimodal Document Intelligence Engine
+  # =========================================================================
+  docuforge-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: docuforge_api_server
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - ENVIRONMENT=production
+      - PORT=8000
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - docuforge_data:/app/data
+      - models_cache:/app/models
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - docuforge_net
+
+volumes:
+  docuforge_data:
+    name: docuforge_data_storage
+  models_cache:
+    name: docuforge_models_cache
+
+networks:
+  docuforge_net:
+    name: docuforge_network
+    driver: bridge

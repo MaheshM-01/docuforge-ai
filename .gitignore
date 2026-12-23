@@ -60,11 +60,25 @@ logs/
 Thumbs.db
 desktop.ini
 
-# Node (React frontend)
+# Node (Root React/Vite & Legacy Frontend)
+node_modules/
+dist/
 frontend/node_modules/
 frontend/build/
 frontend/dist/
 frontend/.env
+
+# Local workspace archives, agent artifacts, and legacy UI snapshots
+archive/
+.aistudio/
+frontend ai doc intelligence/
+*.zip
+data/prebookings.jsonl
+
+# Test & Playwright outputs
+playwright-report/
+.playwright-cli/
+test-results/
 
 # Evaluation results (keep templates, not raw results)
 evaluation/results/*.json
